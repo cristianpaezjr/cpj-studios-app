@@ -8,7 +8,7 @@ import {
 } from "react-native";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Video, ResizeMode, type AVPlaybackStatus } from "expo-av";
+import { useVideoPlayer, VideoView } from "expo-video";
 import YoutubePlayer from "react-native-youtube-iframe";
 import { ErrorBanner } from "@/src/components/ErrorBanner";
 import { fetchEpisode, storagePublicUrl } from "@/src/catalog/queries";
@@ -16,11 +16,40 @@ import { setProgress } from "@/src/library/storage";
 import type { Episode } from "@/src/types/content";
 import { colors } from "@/src/theme/colors";
 
+function StoragePlayer({
+  uri,
+  onProgressMs,
+}: {
+  uri: string;
+  onProgressMs: (ms: number) => void;
+}) {
+  const player = useVideoPlayer(uri, (instance) => {
+    instance.loop = false;
+    instance.play();
+  });
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      onProgressMs(Math.floor((player.currentTime ?? 0) * 1000));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [player, onProgressMs]);
+
+  return (
+    <VideoView
+      player={player}
+      style={styles.video}
+      allowsFullscreen
+      nativeControls
+      contentFit="contain"
+    />
+  );
+}
+
 export default function WatchScreen() {
   const { episodeId } = useLocalSearchParams<{ episodeId: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const videoRef = useRef<Video>(null);
   const [episode, setEpisode] = useState<Episode | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -64,6 +93,11 @@ export default function WatchScreen() {
     };
   }, [episode]);
 
+  const storageUri =
+    episode?.source === "storage" && episode.storage_path
+      ? storagePublicUrl("videos", episode.storage_path)
+      : null;
+
   return (
     <View style={[styles.screen, { paddingTop: insets.top + 8 }]}>
       <Stack.Screen options={{ headerShown: false }} />
@@ -84,18 +118,11 @@ export default function WatchScreen() {
                 if (state === "ended") positionRef.current = 0;
               }}
             />
-          ) : episode.source === "storage" && episode.storage_path ? (
-            <Video
-              ref={videoRef}
-              style={styles.video}
-              source={{
-                uri: storagePublicUrl("videos", episode.storage_path),
-              }}
-              useNativeControls
-              resizeMode={ResizeMode.CONTAIN}
-              onPlaybackStatusUpdate={(status: AVPlaybackStatus) => {
-                if (!status.isLoaded) return;
-                positionRef.current = status.positionMillis ?? 0;
+          ) : storageUri ? (
+            <StoragePlayer
+              uri={storageUri}
+              onProgressMs={(ms) => {
+                positionRef.current = ms;
               }}
             />
           ) : (
