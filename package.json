@@ -27,6 +27,7 @@
     "react-native-youtube-iframe": "^2.4.1"
   },
   "devDependencies": {
+    "@react-native/jest-preset": "^0.89.0",
     "@testing-library/react-native": "^14.1.1",
     "@types/jest": "^30.0.0",
     "@types/react": "~19.3.0",
@@ -43,13 +44,30 @@
     "test": "jest"
   },
   "jest": {
-    "preset": "jest-expo",
+    "testEnvironment": "node",
     "testMatch": [
       "**/?(*.)+(test).[jt]s?(x)"
     ],
-    "transformIgnorePatterns": [
-      "node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@sentry/react-native|native-base|react-native-svg|@supabase/.*)"
-    ]
+    "moduleNameMapper": {
+      "^@/(.*)$": "<rootDir>/$1"
+    },
+    "transform": {
+      "^.+\\.tsx?$": [
+        "ts-jest",
+        {
+          "tsconfig": {
+            "strict": true,
+            "esModuleInterop": true,
+            "module": "commonjs",
+            "moduleResolution": "node",
+            "types": [
+              "jest",
+              "node"
+            ]
+          }
+        }
+      ]
+    }
   },
   "private": true
 }
