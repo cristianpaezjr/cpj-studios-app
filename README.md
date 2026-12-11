@@ -17,9 +17,9 @@ cp .env.example .env
    - `supabase/seed.sql`
 3. In Storage, create public buckets: `covers`, `comics`, `books`, `videos`.
    Upload a sample file to `videos/sample.mp4` for the hosted episode seed (or change the seed path).
-4. Paste the project URL + anon key into `.env`.
+5. Paste the project URL + anon key into `.env`.
 
-3. Install and run:
+6. Install and run:
 
 ```bash
 npm install
