@@ -12,7 +12,12 @@ Branding, fonts, and grid polish are placeholders for now and will be refined la
 cp .env.example .env
 ```
 
-2. Create a Supabase project, run `supabase/schema.sql` then `supabase/seed.sql` in the SQL editor, create public Storage buckets (`covers`, `comics`, `books`, `videos`), and paste the project URL + anon key into `.env`.
+2. Create a Supabase project, then in the SQL editor run:
+   - `supabase/schema.sql`
+   - `supabase/seed.sql`
+3. In Storage, create public buckets: `covers`, `comics`, `books`, `videos`.
+   Upload a sample file to `videos/sample.mp4` for the hosted episode seed (or change the seed path).
+4. Paste the project URL + anon key into `.env`.
 
 3. Install and run:
 
