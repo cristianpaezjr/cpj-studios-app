@@ -1,4 +1,9 @@
-import { filterTitles, DISCOVER_CATEGORIES } from "./filters";
+import {
+  filterTitles,
+  rankTitles,
+  DISCOVER_CATEGORIES,
+  placeholderDelta,
+} from "./filters";
 import type { Title } from "../types/content";
 
 const sample: Title[] = [
@@ -60,5 +65,31 @@ describe("filterTitles", () => {
       "Books",
       "Comics",
     ]);
+  });
+});
+
+describe("rankTitles", () => {
+  it("puts featured + newest first for trending", () => {
+    expect(rankTitles(sample, "trending").map((t) => t.id)).toEqual([
+      "1",
+      "3",
+      "2",
+    ]);
+  });
+
+  it("puts featured + oldest first for popular", () => {
+    expect(rankTitles(sample, "popular").map((t) => t.id)).toEqual([
+      "1",
+      "2",
+      "3",
+    ]);
+  });
+});
+
+describe("placeholderDelta", () => {
+  it("returns a label", () => {
+    const delta = placeholderDelta("abc", 1);
+    expect(delta.label.length).toBeGreaterThan(0);
+    expect(["up", "flat"]).toContain(delta.kind);
   });
 });

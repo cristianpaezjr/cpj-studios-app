@@ -39,9 +39,9 @@ function StoragePlayer({
     <VideoView
       player={player}
       style={styles.video}
-      allowsFullscreen
       nativeControls
       contentFit="contain"
+      fullscreenOptions={{ enable: true }}
     />
   );
 }

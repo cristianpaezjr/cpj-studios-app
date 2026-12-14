@@ -46,7 +46,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   ctaLabel: {
-    color: "#111114",
+    color: colors.onAccent,
     fontWeight: "700",
     fontSize: 13,
   },

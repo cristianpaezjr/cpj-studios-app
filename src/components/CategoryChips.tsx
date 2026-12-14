@@ -59,6 +59,6 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   labelActive: {
-    color: "#111114",
+    color: colors.onAccent,
   },
 });
