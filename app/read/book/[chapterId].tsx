@@ -1,40 +1,171 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Dimensions,
   Image,
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
 } from "react-native";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
+import { Text } from "@/src/theme/AppText";
+import { Ionicons } from "@expo/vector-icons";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { BookFoldPager } from "@/src/components/BookFoldPager";
+import { BookPageBody } from "@/src/components/BookPageBody";
+import { ChapterOpener } from "@/src/components/ChapterOpener";
+import { ChapterPickerSheet } from "@/src/components/ChapterPickerSheet";
+import { trackContentOpen } from "@/src/analytics/track";
 import { ErrorBanner } from "@/src/components/ErrorBanner";
-import { fetchChapter } from "@/src/catalog/queries";
+import { chapterPageCount } from "@/src/catalog/chapterPages";
+import { fetchChapter, fetchChapters, fetchTitle } from "@/src/catalog/queries";
 import { getProgress, setProgress } from "@/src/library/storage";
 import type { Chapter } from "@/src/types/content";
-import { colors } from "@/src/theme/colors";
+import { useTheme } from "@/src/theme/ThemeContext";
 
-const width = Dimensions.get("window").width;
+const CHROME_MS = 220;
+
+type BookPage = {
+  text?: string;
+  imageUrl?: string;
+};
+
+function buildBookPages(chapter: Chapter): BookPage[] {
+  const texts = chapter.page_text ?? [];
+  const urls = (chapter.page_urls ?? []).map((u) => u.trim()).filter(Boolean);
+  const count = Math.max(texts.length, urls.length);
+  if (count === 0) return [];
+
+  if (texts.length > 0) {
+    return Array.from({ length: Math.max(texts.length, urls.length) }, (_, i) => ({
+      text: texts[i]?.trim() ? texts[i] : undefined,
+      imageUrl: urls[i] || undefined,
+    })).filter((p) => p.text || p.imageUrl);
+  }
+
+  return urls.map((url) => ({ imageUrl: url }));
+}
+
+function parsePageParam(raw: string | string[] | undefined): number | null {
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  if (!value) return null;
+  const n = Number.parseInt(value, 10);
+  if (!Number.isFinite(n) || n < 1) return null;
+  return n - 1; // URL is 1-based
+}
 
 export default function BookReaderScreen() {
-  const { chapterId } = useLocalSearchParams<{ chapterId: string }>();
+  const { chapterId, page: pageParam } = useLocalSearchParams<{
+    chapterId: string;
+    page?: string;
+  }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
+  const styles = useMemo(
+    () =>
+      StyleSheet.create({
+        screen: { flex: 1, backgroundColor: colors.bg },
+        chromeWrap: {
+          overflow: "hidden",
+          paddingHorizontal: 16,
+        },
+        top: {
+          flexDirection: "row",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: 12,
+          minHeight: 40,
+        },
+        backText: { color: "#000000", fontWeight: "700" },
+        counterHit: {
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 4,
+          paddingVertical: 6,
+          paddingHorizontal: 10,
+          borderRadius: 999,
+          backgroundColor: colors.surface,
+          borderWidth: 1,
+          borderColor: colors.line,
+          maxWidth: "70%",
+        },
+        counter: { color: colors.text, fontSize: 12, fontWeight: "700" },
+        counterMuted: { color: colors.muted, fontSize: 12 },
+        page: {
+          flexGrow: 1,
+          flexShrink: 1,
+          flexBasis: 0,
+          minHeight: 0,
+          minWidth: 0,
+          paddingHorizontal: 16,
+        },
+        scroller: {
+          flexGrow: 1,
+          flexShrink: 1,
+          flexBasis: 0,
+          minHeight: 0,
+        },
+        pageScroll: {
+          flexGrow: 1,
+          gap: 16,
+          paddingTop: 4,
+          paddingBottom: Math.max(insets.bottom, 16) + 48,
+        },
+        image: {
+          width: "100%",
+          maxWidth: "100%",
+          height: 180,
+          borderRadius: 12,
+          backgroundColor: colors.surface,
+        },
+      }),
+    [colors, insets.bottom]
+  );
   const [chapter, setChapter] = useState<Chapter | null>(null);
+  const [bookTitle, setBookTitle] = useState<string | undefined>();
+  const [coverUrl, setCoverUrl] = useState<string | undefined>();
+  const [chapters, setChapters] = useState<Chapter[]>([]);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [chromeVisible, setChromeVisible] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [pageIndex, setPageIndex] = useState(0);
   const pageIndexRef = useRef(0);
+  /** Per-page scroll Y so turn overlays remount at the same offset (no jump-to-top flash). */
+  const scrollOffsets = useRef(new Map<number, number>());
+  const chromeProgress = useSharedValue(1);
+
+  useEffect(() => {
+    chromeProgress.value = withTiming(chromeVisible ? 1 : 0, {
+      duration: CHROME_MS,
+      easing: Easing.out(Easing.cubic),
+    });
+  }, [chromeVisible, chromeProgress]);
+
+  const chromeStyle = useAnimatedStyle(() => ({
+    opacity: chromeProgress.value,
+    maxHeight: 56 * chromeProgress.value,
+    marginBottom: 8 * chromeProgress.value,
+    transform: [{ translateY: (1 - chromeProgress.value) * -12 }],
+  }));
+
+  const toggleChrome = () => setChromeVisible((v) => !v);
 
   useEffect(() => {
     let alive = true;
     (async () => {
       if (!chapterId) return;
+      setLoading(true);
+      setError(null);
+      setPageIndex(0);
+      pageIndexRef.current = 0;
       try {
         const next = await fetchChapter(chapterId);
         if (!alive) return;
@@ -43,11 +174,34 @@ export default function BookReaderScreen() {
           return;
         }
         setChapter(next);
-        const progress = await getProgress(next.title_id);
-        if (progress?.kind === "book" && progress.chapterId === next.id) {
-          setPageIndex(progress.pageIndex);
-          pageIndexRef.current = progress.pageIndex;
+        trackContentOpen({
+          event: "chapter_open",
+          titleId: next.title_id,
+          chapterId: next.id,
+        });
+        const total = chapterPageCount(next);
+        const [progress, all, title] = await Promise.all([
+          getProgress(next.title_id),
+          fetchChapters(next.title_id),
+          fetchTitle(next.title_id).catch(() => null),
+        ]);
+        if (!alive) return;
+        setChapters(all);
+        setBookTitle(title?.title);
+        setCoverUrl(title?.cover_url);
+        const fromQuery = parsePageParam(pageParam);
+        let start = 0;
+        if (fromQuery != null && fromQuery >= 0 && fromQuery < total) {
+          start = fromQuery;
+        } else if (
+          progress?.kind === "book" &&
+          progress.chapterId === next.id &&
+          progress.pageIndex < total
+        ) {
+          start = progress.pageIndex;
         }
+        setPageIndex(start);
+        pageIndexRef.current = start;
       } catch (e) {
         if (alive) {
           setError(e instanceof Error ? e.message : "Failed to load chapter");
@@ -59,7 +213,7 @@ export default function BookReaderScreen() {
     return () => {
       alive = false;
     };
-  }, [chapterId]);
+  }, [chapterId, pageParam]);
 
   useEffect(() => {
     return () => {
@@ -73,93 +227,155 @@ export default function BookReaderScreen() {
     };
   }, [chapter]);
 
-  const pages =
-    chapter && chapter.page_urls.length > 0
-      ? chapter.page_urls.map((url) => ({ type: "image" as const, url }))
-      : (chapter?.page_text ?? []).map((text) => ({
-          type: "text" as const,
-          text,
-        }));
+  const pages = chapter ? buildBookPages(chapter) : [];
 
-  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const index = Math.round(e.nativeEvent.contentOffset.x / width);
+  const onPageIndexChange = (index: number) => {
+    const prev = pageIndexRef.current;
     pageIndexRef.current = index;
     setPageIndex(index);
+    // Leave pages parked at top so the next visit / turn never needs a visible snap.
+    if (prev !== index) {
+      scrollOffsets.current.set(prev, 0);
+    }
   };
 
-  return (
-    <View style={[styles.screen, { paddingTop: insets.top + 8 }]}>
-      <Stack.Screen options={{ headerShown: false }} />
-      <View style={styles.top}>
-        <Pressable onPress={() => router.back()}>
-          <Text style={styles.backText}>Back</Text>
-        </Pressable>
-        <Text style={styles.counter}>
-          {pages.length ? `${pageIndex + 1} / ${pages.length}` : ""}
-        </Text>
+  const renderPage = (index: number) => {
+    if (!chapter) return null;
+    const page = pages[index];
+    if (!page) return null;
+    const offsetY = scrollOffsets.current.get(index) ?? 0;
+    return (
+      <View key={`book-page-${chapter.id}-${index}`} style={styles.page}>
+        <ScrollView
+          style={styles.scroller}
+          contentContainerStyle={styles.pageScroll}
+          contentOffset={{ x: 0, y: offsetY }}
+          onScroll={(e) => {
+            scrollOffsets.current.set(index, e.nativeEvent.contentOffset.y);
+          }}
+          showsVerticalScrollIndicator
+          bounces
+          keyboardShouldPersistTaps="handled"
+          scrollEventThrottle={16}
+          nestedScrollEnabled
+        >
+          <Pressable
+            onPress={toggleChrome}
+            accessibilityRole="button"
+            accessibilityLabel={
+              chromeVisible ? "Hide reader controls" : "Show reader controls"
+            }
+          >
+            <View style={{ gap: 16, width: "100%" }}>
+              {index === 0 ? (
+                <ChapterOpener
+                  chapter={chapter}
+                  bookTitle={bookTitle}
+                  imageUrl={coverUrl}
+                />
+              ) : null}
+              {page.imageUrl && (!page.text || index % 2 === 1) ? (
+                <Image
+                  source={{ uri: page.imageUrl }}
+                  style={styles.image}
+                  resizeMode="cover"
+                />
+              ) : null}
+              {page.text ? <BookPageBody text={page.text} /> : null}
+              {page.imageUrl && page.text && index % 2 === 0 ? (
+                <Image
+                  source={{ uri: page.imageUrl }}
+                  style={styles.image}
+                  resizeMode="cover"
+                />
+              ) : null}
+            </View>
+          </Pressable>
+        </ScrollView>
       </View>
+    );
+  };
+
+  const chapterLabel = chapter
+    ? `${chapter.number}. ${chapter.name}`
+    : "Chapters";
+
+  return (
+    <View
+      style={[
+        styles.screen,
+        { paddingTop: chromeVisible ? insets.top + 8 : insets.top },
+      ]}
+    >
+      <Stack.Screen
+        options={{
+          headerShown: false,
+          gestureEnabled: false,
+          fullScreenGestureEnabled: false,
+        }}
+      />
+      <Animated.View
+        style={[styles.chromeWrap, chromeStyle]}
+        pointerEvents={chromeVisible ? "auto" : "none"}
+      >
+        <View style={styles.top}>
+          <Pressable onPress={() => router.back()}>
+            <Text style={styles.backText}>Back</Text>
+          </Pressable>
+          {pages.length ? (
+            <Pressable
+              style={styles.counterHit}
+              onPress={() => {
+                setChromeVisible(true);
+                setPickerOpen(true);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Open chapter and page picker"
+              accessibilityHint="Choose a chapter and page to jump to"
+            >
+              <Text style={styles.counter} numberOfLines={1}>
+                {chapterLabel}
+              </Text>
+              <Text style={styles.counterMuted}>
+                · {pageIndex + 1}/{pages.length}
+              </Text>
+              <Ionicons name="chevron-down" size={14} color={colors.muted} />
+            </Pressable>
+          ) : null}
+        </View>
+      </Animated.View>
       {loading ? <ActivityIndicator color={colors.accent} /> : null}
       {error ? <ErrorBanner message={error} /> : null}
+      {chapter && pages.length > 0 ? (
+        <BookFoldPager
+          pageIndex={pageIndex}
+          pageCount={pages.length}
+          onPageIndexChange={onPageIndexChange}
+          renderPage={renderPage}
+        />
+      ) : null}
+
       {chapter ? (
-        <ScrollView
-          horizontal
-          pagingEnabled
-          onScroll={onScroll}
-          scrollEventThrottle={16}
-          contentOffset={{ x: pageIndex * width, y: 0 }}
-          showsHorizontalScrollIndicator={false}
-        >
-          {pages.map((page, index) => (
-            <View key={index} style={[styles.page, { width }]}>
-              {page.type === "image" ? (
-                <Image
-                  source={{ uri: page.url }}
-                  style={styles.image}
-                  resizeMode="contain"
-                />
-              ) : (
-                <Text style={styles.text}>{page.text}</Text>
-              )}
-            </View>
-          ))}
-        </ScrollView>
+        <ChapterPickerSheet
+          visible={pickerOpen}
+          chapters={chapters}
+          currentChapterId={chapter.id}
+          currentPageIndex={pageIndex}
+          onClose={() => setPickerOpen(false)}
+          onSelectPage={(id, nextPage) => {
+            if (id === chapter.id) {
+              onPageIndexChange(nextPage);
+              return;
+            }
+            void setProgress(chapter.title_id, {
+              kind: "book",
+              chapterId: chapter.id,
+              pageIndex: pageIndexRef.current,
+            });
+            router.replace(`/read/book/${id}?page=${nextPage + 1}`);
+          }}
+        />
       ) : null}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.bg,
-  },
-  top: {
-    paddingHorizontal: 16,
-    marginBottom: 8,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  backText: {
-    color: colors.accent,
-    fontWeight: "700",
-  },
-  counter: {
-    color: colors.muted,
-    fontSize: 12,
-  },
-  page: {
-    paddingHorizontal: 16,
-    justifyContent: "center",
-  },
-  image: {
-    width: "100%",
-    height: "80%",
-    backgroundColor: colors.surface,
-  },
-  text: {
-    color: colors.text,
-    fontSize: 18,
-    lineHeight: 28,
-  },
-});

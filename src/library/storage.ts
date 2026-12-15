@@ -7,8 +7,12 @@ const PROGRESS_KEY = "cpj.progress";
 const MAX_RECENTS = 50;
 
 export async function getRecents(): Promise<RecentEntry[]> {
-  const raw = await AsyncStorage.getItem(RECENTS_KEY);
-  return raw ? (JSON.parse(raw) as RecentEntry[]) : [];
+  try {
+    const raw = await AsyncStorage.getItem(RECENTS_KEY);
+    return raw ? (JSON.parse(raw) as RecentEntry[]) : [];
+  } catch {
+    return [];
+  }
 }
 
 export async function addRecent(
@@ -24,8 +28,12 @@ export async function addRecent(
 }
 
 export async function getBookmarks(): Promise<string[]> {
-  const raw = await AsyncStorage.getItem(BOOKMARKS_KEY);
-  return raw ? (JSON.parse(raw) as string[]) : [];
+  try {
+    const raw = await AsyncStorage.getItem(BOOKMARKS_KEY);
+    return raw ? (JSON.parse(raw) as string[]) : [];
+  } catch {
+    return [];
+  }
 }
 
 export async function toggleBookmark(titleId: string): Promise<boolean> {

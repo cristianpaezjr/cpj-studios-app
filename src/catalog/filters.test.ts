@@ -1,6 +1,8 @@
 import {
   filterTitles,
   rankTitles,
+  rankTitlesByPopularity,
+  sortOthersLike,
   DISCOVER_CATEGORIES,
   placeholderDelta,
 } from "./filters";
@@ -55,9 +57,14 @@ describe("filterTitles", () => {
     expect(filterTitles(sample, "Original").map((t) => t.id)).toEqual(["1"]);
   });
 
+  it("filters Free by is_free", () => {
+    expect(filterTitles(sample, "Free").map((t) => t.id)).toEqual(["1", "2"]);
+  });
+
   it("exposes placeholder categories", () => {
     expect(DISCOVER_CATEGORIES).toEqual([
       "All",
+      "Free",
       "New",
       "Original",
       "Plus",
@@ -65,6 +72,13 @@ describe("filterTitles", () => {
       "Books",
       "Comics",
     ]);
+  });
+});
+
+describe("sortOthersLike", () => {
+  it("puts featured titles ahead of non-featured", () => {
+    const ordered = sortOthersLike(sample);
+    expect(ordered[0]?.id).toBe("1");
   });
 });
 
@@ -77,12 +91,30 @@ describe("rankTitles", () => {
     ]);
   });
 
-  it("puts featured + oldest first for popular", () => {
-    expect(rankTitles(sample, "popular").map((t) => t.id)).toEqual([
-      "1",
-      "2",
-      "3",
+  it("uses fallback social sort for popular without scores", () => {
+    expect(rankTitles(sample, "popular")[0]?.id).toBe("1");
+  });
+
+  it("orders popular by open scores when provided", () => {
+    const scores = new Map([
+      ["3", 10],
+      ["2", 5],
+      ["1", 1],
     ]);
+    expect(rankTitles(sample, "popular", scores).map((t) => t.id)).toEqual([
+      "3",
+      "2",
+      "1",
+    ]);
+  });
+});
+
+describe("rankTitlesByPopularity", () => {
+  it("puts scored titles ahead of unscored", () => {
+    const scores = new Map([["3", 2]]);
+    expect(rankTitlesByPopularity(sample, scores).map((t) => t.id)[0]).toBe(
+      "3"
+    );
   });
 });
 

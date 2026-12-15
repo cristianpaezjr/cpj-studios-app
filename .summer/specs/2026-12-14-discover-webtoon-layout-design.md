@@ -22,15 +22,16 @@ Restyle Discover to follow a Webtoon-like browsing layout (ranked horizontal car
 ## Layout
 
 1. Safe-area header: **CPJ Studios** (green) + inactive search affordance  
-2. Horizontal category chips: All / New / Original / Plus / Video / Books / Comics  
-3. Section **Trending & Popular Series**  
+2. Horizontal category chips: All / Free / New / Original / Plus / Video / Books / Comics  
+3. Vertical **New** slideshow (3:4 hero, auto-rotate + swipe, dots); uses `new`/`featured` titles within the active chip filter  
+4. Section **Trending & Popular Series**  
    - Pills: Trending \| Popular  
    - Horizontal scroll of tall covers with large rank numbers and fake ▲ / — deltas  
    - Title + type under each cover  
-4. Section **Top Picks for You**  
+5. Section **Top Picks for You**  
    - 3-column grid of covers  
    - Optional UP / NEW badge placeholders + short accent note under each  
-5. Existing custom tab bar with icons
+6. Existing custom tab bar with icons
 
 ## Filter behavior
 

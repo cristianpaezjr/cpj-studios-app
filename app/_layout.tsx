@@ -1,8 +1,19 @@
 import { Stack } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import {
+  ComicNeue_300Light,
+  ComicNeue_300Light_Italic,
+  ComicNeue_400Regular,
+  ComicNeue_400Regular_Italic,
+  ComicNeue_700Bold,
+  ComicNeue_700Bold_Italic,
+} from "@expo-google-fonts/comic-neue";
+import { useFonts } from "expo-font";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "react-native-reanimated";
-import { colors } from "@/src/theme/colors";
+import { ThemeProvider, useTheme } from "@/src/theme/ThemeContext";
 
 export { ErrorBoundary } from "expo-router";
 
@@ -12,23 +23,61 @@ export const unstable_settings = {
 
 SplashScreen.preventAutoHideAsync();
 
-export default function RootLayout() {
+function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
+  const { colors, mode } = useTheme();
+
   useEffect(() => {
-    SplashScreen.hideAsync();
-  }, []);
+    if (fontsReady) {
+      SplashScreen.hideAsync();
+    }
+  }, [fontsReady]);
+
+  if (!fontsReady) return null;
 
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        contentStyle: { backgroundColor: colors.bg },
-      }}
-    >
-      <Stack.Screen name="(tabs)" />
-      <Stack.Screen name="title/[id]" />
-      <Stack.Screen name="watch/[episodeId]" />
-      <Stack.Screen name="read/comic/[chapterId]" />
-      <Stack.Screen name="read/book/[chapterId]" />
-    </Stack>
+    <>
+      <StatusBar style={mode === "dark" ? "light" : "dark"} />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.bg },
+        }}
+      >
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="title/[id]" />
+        <Stack.Screen name="watch/[episodeId]" />
+        <Stack.Screen name="read/comic/[chapterId]" />
+        <Stack.Screen
+          name="read/book/[chapterId]"
+          options={{
+            gestureEnabled: false,
+            fullScreenGestureEnabled: false,
+          }}
+        />
+        <Stack.Screen name="legal/[doc]" />
+        <Stack.Screen name="dev-updates" />
+      </Stack>
+    </>
+  );
+}
+
+export default function RootLayout() {
+  const [loaded, error] = useFonts({
+    ComicNeue_300Light,
+    ComicNeue_300Light_Italic,
+    ComicNeue_400Regular,
+    ComicNeue_400Regular_Italic,
+    ComicNeue_700Bold,
+    ComicNeue_700Bold_Italic,
+  });
+
+  const fontsReady = loaded || !!error;
+
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <ThemeProvider>
+        <RootNavigator fontsReady={fontsReady} />
+      </ThemeProvider>
+    </GestureHandlerRootView>
   );
 }

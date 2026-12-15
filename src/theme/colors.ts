@@ -1,9 +1,8 @@
-export const colors = {
-  bg: "#0E0E10",
-  surface: "#1A1A1F",
-  text: "#F4F4F5",
-  muted: "#A1A1AA",
-  accent: "#00DC64",
-  onAccent: "#04150A",
-  line: "#2E2E36",
-};
+import { darkColors, type ThemeColors } from "./palettes";
+
+/**
+ * Static fallback for module-level defaults.
+ * Prefer `useTheme().colors` in components so day/night updates apply.
+ */
+export const colors: ThemeColors = darkColors;
+export type { ThemeColors };

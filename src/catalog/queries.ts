@@ -122,3 +122,51 @@ export function storagePublicUrl(bucket: string, path: string): string {
   const { data } = getSupabase().storage.from(bucket).getPublicUrl(path);
   return data.publicUrl;
 }
+
+export type PopularScoreRow = { title_id: string; score: number };
+
+/** 7-day open counts from content_events (RPC). Empty map on failure. */
+export async function fetchPopularScores(
+  days = 7,
+  limit = 50
+): Promise<Map<string, number>> {
+  const { data, error } = await getSupabase().rpc("popular_title_ids", {
+    days,
+    lim: limit,
+  });
+  const map = new Map<string, number>();
+  if (error || !data) return map;
+  for (const row of data as PopularScoreRow[]) {
+    if (row?.title_id) map.set(row.title_id, Number(row.score) || 0);
+  }
+  return map;
+}
+
+/** Titles ordered by recent open score (excludes optional id). */
+export async function fetchPopularTitles(opts?: {
+  days?: number;
+  limit?: number;
+  excludeId?: string;
+}): Promise<Title[]> {
+  const days = opts?.days ?? 7;
+  const limit = opts?.limit ?? 20;
+  const scores = await fetchPopularScores(days, limit + 5);
+  if (scores.size === 0) return [];
+
+  const orderedIds = [...scores.keys()].filter(
+    (id) => id !== opts?.excludeId
+  );
+  if (orderedIds.length === 0) return [];
+
+  const { data, error } = await getSupabase()
+    .from("titles")
+    .select("*")
+    .in("id", orderedIds.slice(0, limit));
+  if (error) throw error;
+
+  const byId = new Map((data ?? []).map((t) => [t.id as string, t as Title]));
+  return orderedIds
+    .map((id) => byId.get(id))
+    .filter((t): t is Title => !!t)
+    .slice(0, limit);
+}

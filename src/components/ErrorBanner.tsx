@@ -1,5 +1,7 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors } from "../theme/colors";
+import { useMemo } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Text } from "@/src/theme/AppText";
+import { useTheme } from "../theme/ThemeContext";
 
 type Props = {
   message: string;
@@ -7,39 +9,44 @@ type Props = {
 };
 
 export function ErrorBanner({ message, onRetry }: Props) {
+  const { colors } = useTheme();
+  const styles = useMemo(
+    () =>
+      StyleSheet.create({
+        wrap: {
+          backgroundColor: colors.surface,
+          borderColor: colors.danger,
+          borderWidth: 1,
+          borderRadius: 12,
+          padding: 12,
+          gap: 8,
+          marginBottom: 8,
+        },
+        message: {
+          color: colors.text,
+          fontSize: 13,
+          lineHeight: 18,
+        },
+        retry: {
+          alignSelf: "flex-start",
+        },
+        retryText: {
+          color: colors.accent,
+          fontWeight: "700",
+          fontSize: 13,
+        },
+      }),
+    [colors]
+  );
+
   return (
-    <View style={styles.banner}>
+    <View style={styles.wrap}>
       <Text style={styles.message}>{message}</Text>
       {onRetry ? (
-        <Pressable onPress={onRetry} accessibilityRole="button">
-          <Text style={styles.retry}>Retry</Text>
+        <Pressable onPress={onRetry} style={styles.retry} accessibilityRole="button">
+          <Text style={styles.retryText}>Retry</Text>
         </Pressable>
       ) : null}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  banner: {
-    backgroundColor: colors.surface,
-    borderColor: colors.line,
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 12,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-    marginBottom: 12,
-  },
-  message: {
-    color: colors.text,
-    flex: 1,
-    fontSize: 13,
-  },
-  retry: {
-    color: colors.accent,
-    fontWeight: "700",
-    fontSize: 13,
-  },
-});

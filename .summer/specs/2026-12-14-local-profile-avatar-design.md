@@ -64,9 +64,10 @@ Privacy guarantees for this feature:
 ## Out of scope
 
 - Accounts / auth / cloud sync of avatar
-- Editable display name
 - Showing the avatar on other tabs, title screens, or social surfaces
 - Server-side moderation or shared profiles
+
+See `.summer/eventual-features.md` for deferred / eventual work.
 
 ## Success criteria
 

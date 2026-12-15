@@ -1,7 +1,8 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useMemo } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Text } from "@/src/theme/AppText";
 import { Ionicons } from "@expo/vector-icons";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors } from "../theme/colors";
+import { useTheme } from "../theme/ThemeContext";
 
 type TabRoute = {
   key: string;
@@ -14,13 +15,19 @@ type TabBarProps = {
     index: number;
     routes: TabRoute[];
   };
-  navigation: {
+  emitter: {
     emit: (event: {
       type: string;
       target: string;
-      canPreventDefault: boolean;
+      canPreventDefault?: boolean;
     }) => { defaultPrevented: boolean };
-    navigate: (name: string, params?: object) => void;
+  };
+  navigateToTab: (routeKey: string) => void;
+  insets: {
+    top: number;
+    right: number;
+    bottom: number;
+    left: number;
   };
 };
 
@@ -28,46 +35,103 @@ const LABELS: Record<string, string> = {
   index: "Discover",
   library: "Library",
   new: "New",
-  socials: "Socials",
   bookmarks: "Bookmark",
+  me: "Me",
 };
 
 const ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
   index: "home-outline",
   library: "time-outline",
-  socials: "people-outline",
   bookmarks: "bookmark-outline",
+  me: "person-outline",
 };
 
 const ICONS_FOCUSED: Record<string, keyof typeof Ionicons.glyphMap> = {
   index: "home",
   library: "time",
-  socials: "people",
   bookmarks: "bookmark",
+  me: "person",
 };
 
-export function TabBar({ state, navigation }: TabBarProps) {
-  const insets = useSafeAreaInsets();
-  const ordered = ["index", "library", "new", "socials", "bookmarks"];
+const ORDERED = ["index", "library", "new", "bookmarks", "me"];
+
+export function TabBar({
+  state,
+  emitter,
+  navigateToTab,
+  insets,
+}: TabBarProps) {
+  const { colors } = useTheme();
+  const styles = useMemo(
+    () =>
+      StyleSheet.create({
+        wrap: {
+          backgroundColor: colors.bg,
+          borderTopWidth: 1,
+          borderTopColor: colors.line,
+          paddingTop: 8,
+          paddingHorizontal: 4,
+        },
+        row: {
+          flexDirection: "row",
+          alignItems: "flex-end",
+        },
+        slot: {
+          flex: 1,
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 3,
+          paddingVertical: 6,
+        },
+        label: {
+          color: colors.muted,
+          fontSize: 10,
+          fontWeight: "600",
+        },
+        newSlot: {
+          width: 72,
+          alignItems: "center",
+          justifyContent: "flex-end",
+          gap: 2,
+          height: 52,
+        },
+        newButton: {
+          position: "absolute",
+          bottom: 18,
+          width: 52,
+          height: 52,
+          borderRadius: 999,
+          backgroundColor: colors.accent,
+          borderWidth: 3,
+          borderColor: colors.bg,
+          alignItems: "center",
+          justifyContent: "center",
+        },
+        newButtonFocused: {
+          borderColor: colors.text,
+        },
+      }),
+    [colors]
+  );
 
   return (
     <View style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, 10) }]}>
       <View style={styles.row}>
-        {ordered.map((routeName) => {
-          const route = state.routes.find((r: TabRoute) => r.name === routeName);
+        {ORDERED.map((routeName) => {
+          const route = state.routes.find((r) => r.name === routeName);
           if (!route) return <View key={routeName} style={styles.slot} />;
-          const index = state.routes.findIndex(
-            (r: TabRoute) => r.key === route.key
-          );
+
+          const index = state.routes.findIndex((r) => r.key === route.key);
           const focused = state.index === index;
+
           const onPress = () => {
-            const event = navigation.emit({
+            const event = emitter.emit({
               type: "tabPress",
               target: route.key,
               canPreventDefault: true,
             });
             if (!focused && !event.defaultPrevented) {
-              navigation.navigate(route.name, route.params);
+              navigateToTab(route.key);
             }
           };
 
@@ -83,9 +147,7 @@ export function TabBar({ state, navigation }: TabBarProps) {
                 >
                   <Ionicons name="add" size={28} color={colors.onAccent} />
                 </Pressable>
-                <Text style={[styles.label, focused && styles.labelFocused]}>
-                  New
-                </Text>
+                <Text style={styles.label}>New</Text>
               </View>
             );
           }
@@ -108,7 +170,7 @@ export function TabBar({ state, navigation }: TabBarProps) {
                 size={22}
                 color={focused ? colors.accent : colors.muted}
               />
-              <Text style={[styles.label, focused && styles.labelFocused]}>
+              <Text style={styles.label}>
                 {LABELS[routeName] ?? routeName}
               </Text>
             </Pressable>
@@ -118,54 +180,3 @@ export function TabBar({ state, navigation }: TabBarProps) {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  wrap: {
-    backgroundColor: colors.bg,
-    borderTopWidth: 1,
-    borderTopColor: colors.line,
-    paddingTop: 8,
-    paddingHorizontal: 4,
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "flex-end",
-  },
-  slot: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 3,
-    paddingVertical: 6,
-  },
-  label: {
-    color: colors.muted,
-    fontSize: 10,
-    fontWeight: "600",
-  },
-  labelFocused: {
-    color: colors.accent,
-  },
-  newSlot: {
-    width: 72,
-    alignItems: "center",
-    justifyContent: "flex-end",
-    gap: 2,
-    height: 52,
-  },
-  newButton: {
-    position: "absolute",
-    bottom: 18,
-    width: 52,
-    height: 52,
-    borderRadius: 999,
-    backgroundColor: colors.accent,
-    borderWidth: 3,
-    borderColor: colors.bg,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  newButtonFocused: {
-    borderColor: colors.text,
-  },
-});

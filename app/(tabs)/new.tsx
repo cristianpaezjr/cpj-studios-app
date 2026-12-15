@@ -1,22 +1,44 @@
-import { useCallback, useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Text } from "@/src/theme/AppText";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EmptyState } from "@/src/components/EmptyState";
 import { ErrorBanner } from "@/src/components/ErrorBanner";
 import { fetchLatestItems, type LatestItem } from "@/src/catalog/queries";
-import { colors } from "@/src/theme/colors";
+import { useTheme } from "@/src/theme/ThemeContext";
 
 export default function NewScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { colors } = useTheme();
+  const styles = useMemo(
+    () =>
+      StyleSheet.create({
+        screen: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: 16 },
+        brand: { color: colors.text, fontSize: 22, fontWeight: "700" },
+        sub: {
+          color: colors.muted,
+          marginTop: 4,
+          marginBottom: 12,
+          fontSize: 13,
+        },
+        content: { paddingBottom: 120 },
+        list: { gap: 10 },
+        row: {
+          backgroundColor: colors.surface,
+          borderRadius: 12,
+          padding: 12,
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 12,
+        },
+        title: { color: colors.text, fontWeight: "600", fontSize: 14 },
+        meta: { color: colors.muted, fontSize: 12, marginTop: 2 },
+        chip: { color: colors.accent, fontSize: 11, fontWeight: "700" },
+      }),
+    [colors]
+  );
   const [items, setItems] = useState<LatestItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -34,7 +56,7 @@ export default function NewScreen() {
   }, []);
 
   useEffect(() => {
-    load();
+    void load();
   }, [load]);
 
   return (
@@ -45,7 +67,14 @@ export default function NewScreen() {
         {error ? <ErrorBanner message={error} onRetry={load} /> : null}
         {loading ? <ActivityIndicator color={colors.accent} /> : null}
         {!loading && items.length === 0 ? (
-          <EmptyState title="Nothing new yet" message="Check back after the next drop." />
+          <EmptyState
+            centered
+            icon="flame-outline"
+            title="No drops yet"
+            message="New episodes and chapters will land here. Pull to refresh after a publish."
+            ctaLabel="Browse Discover"
+            onCta={() => router.push("/")}
+          />
         ) : (
           <View style={styles.list}>
             {items.map((row) => {
@@ -81,51 +110,3 @@ export default function NewScreen() {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.bg,
-    paddingHorizontal: 16,
-  },
-  brand: {
-    color: colors.text,
-    fontSize: 22,
-    fontWeight: "700",
-  },
-  sub: {
-    color: colors.muted,
-    marginTop: 4,
-    marginBottom: 12,
-    fontSize: 13,
-  },
-  content: {
-    paddingBottom: 120,
-  },
-  list: {
-    gap: 10,
-  },
-  row: {
-    backgroundColor: colors.surface,
-    borderRadius: 12,
-    padding: 12,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  title: {
-    color: colors.text,
-    fontWeight: "600",
-    fontSize: 14,
-  },
-  meta: {
-    color: colors.muted,
-    fontSize: 12,
-    marginTop: 2,
-  },
-  chip: {
-    color: colors.accent,
-    fontSize: 11,
-    fontWeight: "700",
-  },
-});

@@ -1,6 +1,8 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useMemo } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Text } from "@/src/theme/AppText";
 import type { DiscoverRankMode } from "../catalog/filters";
-import { colors } from "../theme/colors";
+import { useTheme } from "../theme/ThemeContext";
 
 type Props = {
   selected: DiscoverRankMode;
@@ -13,8 +15,31 @@ const LABELS: { mode: DiscoverRankMode; label: string }[] = [
 ];
 
 export function RankModePills({ selected, onSelect }: Props) {
+  const { colors } = useTheme();
+  const styles = useMemo(
+    () =>
+      StyleSheet.create({
+        row: { flexDirection: "row", gap: 8, marginBottom: 12 },
+        pill: {
+          borderRadius: 999,
+          paddingHorizontal: 14,
+          paddingVertical: 7,
+          backgroundColor: colors.surface,
+          borderWidth: 1,
+          borderColor: colors.line,
+        },
+        pillActive: {
+          borderColor: colors.accent,
+          backgroundColor: colors.surface,
+        },
+        label: { color: colors.muted, fontSize: 13, fontWeight: "600" },
+        labelActive: { color: colors.text },
+      }),
+    [colors]
+  );
+
   return (
-    <View style={styles.row} accessibilityRole="tablist">
+    <View style={styles.row}>
       {LABELS.map(({ mode, label }) => {
         const active = mode === selected;
         return (
@@ -22,7 +47,7 @@ export function RankModePills({ selected, onSelect }: Props) {
             key={mode}
             onPress={() => onSelect(mode)}
             style={[styles.pill, active && styles.pillActive]}
-            accessibilityRole="tab"
+            accessibilityRole="button"
             accessibilityState={{ selected: active }}
           >
             <Text style={[styles.label, active && styles.labelActive]}>
@@ -34,30 +59,3 @@ export function RankModePills({ selected, onSelect }: Props) {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: "row",
-    gap: 8,
-    marginBottom: 12,
-  },
-  pill: {
-    borderRadius: 999,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    backgroundColor: colors.surface,
-  },
-  pillActive: {
-    backgroundColor: "#2A2A30",
-    borderWidth: 1,
-    borderColor: "rgba(0,220,100,0.45)",
-  },
-  label: {
-    color: colors.muted,
-    fontSize: 13,
-    fontWeight: "600",
-  },
-  labelActive: {
-    color: colors.text,
-  },
-});

@@ -1,6 +1,8 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useMemo } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Text } from "@/src/theme/AppText";
 import { Ionicons } from "@expo/vector-icons";
-import { colors } from "../theme/colors";
+import { useTheme } from "../theme/ThemeContext";
 
 type Props = {
   title: string;
@@ -8,6 +10,27 @@ type Props = {
 };
 
 export function SectionHeader({ title, onPress }: Props) {
+  const { colors } = useTheme();
+  const styles = useMemo(
+    () =>
+      StyleSheet.create({
+        row: {
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          marginBottom: 10,
+        },
+        title: {
+          color: colors.text,
+          fontSize: 16,
+          fontWeight: "700",
+          letterSpacing: -0.2,
+        },
+        spacer: { width: 18 },
+      }),
+    [colors]
+  );
+
   return (
     <Pressable
       onPress={onPress}
@@ -24,21 +47,3 @@ export function SectionHeader({ title, onPress }: Props) {
     </Pressable>
   );
 }
-
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 10,
-  },
-  title: {
-    color: colors.text,
-    fontSize: 16,
-    fontWeight: "700",
-    letterSpacing: -0.2,
-  },
-  spacer: {
-    width: 18,
-  },
-});

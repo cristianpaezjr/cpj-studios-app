@@ -54,3 +54,12 @@ create policy "public read titles" on titles for select using (true);
 create policy "public read episodes" on episodes for select using (true);
 create policy "public read chapters" on chapters for select using (true);
 create policy "public read social_links" on social_links for select using (true);
+
+-- Open-event analytics for What's Popular / Discover Popular:
+-- see supabase/analytics.sql (content_events + popular_title_ids).
+
+-- Dev Updates / bug tracker:
+-- see supabase/dev-notes.sql (dev_notes Bugs + Updates feed).
+
+-- Extra QA placeholders (Night Reel, Ink & Salt, Glass Frequency):
+-- see supabase/seed-placeholders.sql
