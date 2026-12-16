@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "@/src/theme/AppText";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { BrandLoader } from "@/src/components/BrandLoader";
 import { EmptyState } from "@/src/components/EmptyState";
 import { ErrorBanner } from "@/src/components/ErrorBanner";
 import { fetchLatestItems, type LatestItem } from "@/src/catalog/queries";
@@ -65,7 +66,7 @@ export default function NewScreen() {
       <Text style={styles.sub}>Just dropped</Text>
       <ScrollView contentContainerStyle={styles.content}>
         {error ? <ErrorBanner message={error} onRetry={load} /> : null}
-        {loading ? <ActivityIndicator color={colors.accent} /> : null}
+        <BrandLoader active={loading && items.length === 0} />
         {!loading && items.length === 0 ? (
           <EmptyState
             centered

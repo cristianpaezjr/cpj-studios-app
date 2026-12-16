@@ -20,9 +20,14 @@ import {
 } from "@/src/catalog/filters";
 import { fetchTitles } from "@/src/catalog/queries";
 import { loadTitlesCache } from "@/src/catalog/cache";
+import { formatResumeLabel, resumeHref } from "@/src/library/continue";
 import { withPreviewTitles } from "@/src/library/placeholders";
-import { getBookmarks, toggleBookmark } from "@/src/library/storage";
-import type { Title } from "@/src/types/content";
+import {
+  getAllProgress,
+  getBookmarks,
+  toggleBookmark,
+} from "@/src/library/storage";
+import type { ResumePointer, Title } from "@/src/types/content";
 import { useTheme } from "@/src/theme/ThemeContext";
 
 async function loadCatalog(): Promise<Title[]> {
@@ -54,14 +59,22 @@ export default function BookmarksScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<Title[]>([]);
+  const [progressById, setProgressById] = useState<
+    Record<string, ResumePointer>
+  >({});
   const [category, setCategory] = useState<ContentCategory>("All");
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [ids, all] = await Promise.all([getBookmarks(), loadCatalog()]);
+      const [ids, all, progress] = await Promise.all([
+        getBookmarks(),
+        loadCatalog(),
+        getAllProgress(),
+      ]);
       const byId = new Map(all.map((t) => [t.id, t]));
+      setProgressById(progress);
       setSaved(
         ids.flatMap((id) => {
           const title = byId.get(id);
@@ -97,7 +110,7 @@ export default function BookmarksScreen() {
           : "all";
 
   const display = useMemo(
-    () => withPreviewTitles(filtered, 5, previewType),
+    () => withPreviewTitles(filtered, 12, previewType),
     [filtered, previewType]
   );
 
@@ -157,11 +170,18 @@ export default function BookmarksScreen() {
             ) : null}
             {display.map((title, index) => {
               const preview = index >= realCount;
+              const resume = progressById[title.id];
               return (
                 <TitleCard
                   key={title.id}
                   title={title}
-                  trailing={preview ? "Preview" : undefined}
+                  trailing={
+                    preview
+                      ? "Preview"
+                      : resume
+                        ? formatResumeLabel(resume)
+                        : "Saved offline"
+                  }
                   trailingNode={
                     preview ? undefined : (
                       <Ionicons
@@ -177,6 +197,10 @@ export default function BookmarksScreen() {
                   }
                   onPress={() => {
                     if (preview) return;
+                    if (resume) {
+                      router.push(resumeHref(resume));
+                      return;
+                    }
                     router.push(`/title/${title.id}`);
                   }}
                 />

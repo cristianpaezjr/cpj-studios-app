@@ -131,9 +131,21 @@ export const HOUSE_PROMOS: Record<AdSlotId, HousePromo> = {
   },
 };
 
+/**
+ * Ads: keep `enabled` false until the AdMob SDK + real unit IDs ship.
+ * `placeholderMode` paints AdMob-looking test banners so layout can be judged in Expo Go.
+ */
 export const ADS_CONFIG = {
   enabled: false,
-  unitIds: {} as Partial<Record<AdSlotId, string>>,
+  /** Show visual AdMob stand-ins in `AdSlot` (no SDK). */
+  placeholderMode: true,
+  /** Sample / future unit IDs — replace with App / Ad unit IDs from AdMob. */
+  unitIds: {
+    discover_boxoffice_1: "ca-app-pub-3940256099942544/2934735716",
+    discover_boxoffice_shop: "ca-app-pub-3940256099942544/2934735716",
+    discover_after_ranked: "ca-app-pub-3940256099942544/6300978111",
+    discover_after_picks: "ca-app-pub-3940256099942544/6300978111",
+  } as Partial<Record<AdSlotId, string>>,
 };
 
 /** Used inside Settings → Box Office (not on Discover). */

@@ -1,18 +1,34 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { RecentEntry, ResumePointer } from "../types/content";
 
-const RECENTS_KEY = "cpj.recents";
-const BOOKMARKS_KEY = "cpj.bookmarks";
-const PROGRESS_KEY = "cpj.progress";
+/** Current keys (JRTV). Legacy `cpj.*` keys are read once and migrated. */
+const RECENTS_KEY = "jrtv.recents";
+const BOOKMARKS_KEY = "jrtv.bookmarks";
+const PROGRESS_KEY = "jrtv.progress";
+const LEGACY = {
+  recents: "cpj.recents",
+  bookmarks: "cpj.bookmarks",
+  progress: "cpj.progress",
+} as const;
+
 const MAX_RECENTS = 50;
 
-export async function getRecents(): Promise<RecentEntry[]> {
+async function readJson<T>(key: string, legacyKey: string): Promise<T | null> {
   try {
-    const raw = await AsyncStorage.getItem(RECENTS_KEY);
-    return raw ? (JSON.parse(raw) as RecentEntry[]) : [];
+    const raw = await AsyncStorage.getItem(key);
+    if (raw) return JSON.parse(raw) as T;
+    const legacy = await AsyncStorage.getItem(legacyKey);
+    if (!legacy) return null;
+    await AsyncStorage.setItem(key, legacy);
+    return JSON.parse(legacy) as T;
   } catch {
-    return [];
+    return null;
   }
+}
+
+export async function getRecents(): Promise<RecentEntry[]> {
+  const data = await readJson<RecentEntry[]>(RECENTS_KEY, LEGACY.recents);
+  return Array.isArray(data) ? data : [];
 }
 
 export async function addRecent(
@@ -28,12 +44,13 @@ export async function addRecent(
 }
 
 export async function getBookmarks(): Promise<string[]> {
-  try {
-    const raw = await AsyncStorage.getItem(BOOKMARKS_KEY);
-    return raw ? (JSON.parse(raw) as string[]) : [];
-  } catch {
-    return [];
-  }
+  const data = await readJson<string[]>(BOOKMARKS_KEY, LEGACY.bookmarks);
+  return Array.isArray(data) ? data.filter((id) => typeof id === "string") : [];
+}
+
+export async function isBookmarked(titleId: string): Promise<boolean> {
+  const ids = await getBookmarks();
+  return ids.includes(titleId);
 }
 
 export async function toggleBookmark(titleId: string): Promise<boolean> {
@@ -46,11 +63,21 @@ export async function toggleBookmark(titleId: string): Promise<boolean> {
   return !has;
 }
 
+export async function getAllProgress(): Promise<
+  Record<string, ResumePointer>
+> {
+  const data = await readJson<Record<string, ResumePointer>>(
+    PROGRESS_KEY,
+    LEGACY.progress
+  );
+  if (!data || typeof data !== "object") return {};
+  return data;
+}
+
 export async function getProgress(
   titleId: string
 ): Promise<ResumePointer | null> {
-  const raw = await AsyncStorage.getItem(PROGRESS_KEY);
-  const map = raw ? (JSON.parse(raw) as Record<string, ResumePointer>) : {};
+  const map = await getAllProgress();
   return map[titleId] ?? null;
 }
 
@@ -58,8 +85,7 @@ export async function setProgress(
   titleId: string,
   resume: ResumePointer
 ): Promise<void> {
-  const raw = await AsyncStorage.getItem(PROGRESS_KEY);
-  const map = raw ? (JSON.parse(raw) as Record<string, ResumePointer>) : {};
+  const map = await getAllProgress();
   map[titleId] = resume;
   await AsyncStorage.setItem(PROGRESS_KEY, JSON.stringify(map));
   await addRecent(titleId, resume);

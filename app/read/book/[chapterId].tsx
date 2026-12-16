@@ -83,7 +83,7 @@ export default function BookReaderScreen() {
           gap: 12,
           minHeight: 40,
         },
-        backText: { color: "#000000", fontWeight: "700" },
+        backText: { color: colors.text, fontWeight: "700" },
         counterHit: {
           flexDirection: "row",
           alignItems: "center",
@@ -216,14 +216,18 @@ export default function BookReaderScreen() {
   }, [chapterId, pageParam]);
 
   useEffect(() => {
+    if (!chapter) return;
+    const flush = () => {
+      void setProgress(chapter.title_id, {
+        kind: "book",
+        chapterId: chapter.id,
+        pageIndex: pageIndexRef.current,
+      });
+    };
+    const timer = setInterval(flush, 8000);
     return () => {
-      if (chapter) {
-        void setProgress(chapter.title_id, {
-          kind: "book",
-          chapterId: chapter.id,
-          pageIndex: pageIndexRef.current,
-        });
-      }
+      clearInterval(timer);
+      flush();
     };
   }, [chapter]);
 
@@ -236,6 +240,13 @@ export default function BookReaderScreen() {
     // Leave pages parked at top so the next visit / turn never needs a visible snap.
     if (prev !== index) {
       scrollOffsets.current.set(prev, 0);
+      if (chapter) {
+        void setProgress(chapter.title_id, {
+          kind: "book",
+          chapterId: chapter.id,
+          pageIndex: index,
+        });
+      }
     }
   };
 

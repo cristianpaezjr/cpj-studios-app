@@ -25,7 +25,7 @@ export const LEGAL_DOCS: Record<LegalDocId, LegalDoc> = {
       },
       {
         heading: "Information we collect",
-        body: "Depending on how you use JRTV, we may process: (1) profile details you set in the app (such as display name, @username, and a profile photo), which today are stored on your device and may later sync to an account if you sign in; (2) account credentials and Studio Pass details if sign-in or subscriptions are enabled; (3) device and app diagnostics (for example app version, OS, crash logs); (4) on-device preferences (bookmarks, recents, library progress, theme, ticket balance, and similar settings); (5) purchase and entitlement records for digital goods or subscriptions processed by Apple or Google; (6) shop-related data when you browse merch in-app or check out with our merch partner (Fourthwall)—payment for merch is handled on their hosted checkout, not by us collecting your card in the app; (7) content you submit if community features ship (for example comments or likes); (8) approximate view or engagement signals used to power rankings or “What’s Popular,” if analytics are enabled; (9) information you send when you use Spotted a Bug? or otherwise contact support (including email).",
+        body: "Depending on how you use JRTV, we may process: (1) profile details you set in the app (such as display name, @username, optional gender preference, and a profile photo), which today are stored on your device and may later sync to an account if you sign in; (2) account credentials and Studio Pass details if sign-in or subscriptions are enabled; (3) device and app diagnostics (for example app version, OS, crash logs); (4) on-device preferences (bookmarks, recents, library progress, theme, ticket balance, and similar settings); (5) purchase and entitlement records for digital goods or subscriptions processed by Apple or Google; (6) shop-related data when you browse merch in-app or check out with our merch partner (Fourthwall)—payment for merch is handled on their hosted checkout, not by us collecting your card in the app; (7) content you submit if community features ship (for example comments or likes); (8) approximate view or engagement signals used to power rankings or “What’s Popular,” if analytics are enabled; (9) information you send when you use Spotted a Bug? or otherwise contact support (including email).",
       },
       {
         heading: "How we use information",
@@ -53,7 +53,7 @@ export const LEGAL_DOCS: Record<LegalDocId, LegalDoc> = {
       },
       {
         heading: "Data stored on your device",
-        body: "Some data (for example local profile avatar, display name, username, bookmarks, recents, theme, and ticket balance) is stored on your device today. Clearing app data or uninstalling may remove it. If cloud sync or accounts ship later, some of that data may also be stored on our servers tied to your account.",
+        body: "Some data (for example local profile avatar, display name, username, optional gender preference, bookmarks, recents, theme, and ticket balance) is stored on your device today. Clearing app data or uninstalling may remove it. If cloud sync or accounts ship later, some of that data may also be stored on our servers tied to your account.",
       },
       {
         heading: "Children",
@@ -84,7 +84,7 @@ export const LEGAL_DOCS: Record<LegalDocId, LegalDoc> = {
       },
       {
         heading: "Local profile",
-        body: "You may set a display name, @username, and avatar stored on your device. Display name changes are limited (currently 3). Username changes are limited (currently 5). Usernames may later become unique across accounts when sign-in ships. Do not upload avatars or names that infringe others’ rights or violate acceptable use.",
+        body: "You may set a display name, @username, optional gender (Male, Female, Trans, Other), and avatar stored on your device. Gender is optional and used for on-device splash quotes; it is not shared. Display name changes are limited (currently 3). Username changes are limited (currently 5). Usernames may later become unique across accounts when sign-in ships. Do not upload avatars or names that infringe others’ rights or violate acceptable use.",
       },
       {
         heading: "Accounts & Studio Pass",

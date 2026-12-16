@@ -61,5 +61,5 @@ create policy "public read social_links" on social_links for select using (true)
 -- Dev Updates / bug tracker:
 -- see supabase/dev-notes.sql (dev_notes Bugs + Updates feed).
 
--- Extra QA placeholders (Night Reel, Ink & Salt, Glass Frequency):
+-- Dense QA catalog (~30 titles, multi-episode/chapter, Popular events):
 -- see supabase/seed-placeholders.sql

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  ActivityIndicator,
   Image,
   Pressable,
   RefreshControl,
@@ -9,11 +8,13 @@ import {
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/src/theme/ThemeContext";
 import { AdSlot } from "@/src/components/AdSlot";
+import { BrandLoader } from "@/src/components/BrandLoader";
 import { CategoryChips } from "@/src/components/CategoryChips";
+import { ContinueWatchingRow } from "@/src/components/ContinueWatchingRow";
 import { EmptyState } from "@/src/components/EmptyState";
 import { ErrorBanner } from "@/src/components/ErrorBanner";
 import { SearchMenu, SettingsMenu } from "@/src/components/HeaderMenus";
@@ -34,6 +35,11 @@ import {
 } from "@/src/catalog/filters";
 import { fetchPopularScores, fetchTitles } from "@/src/catalog/queries";
 import { loadTitlesCache, saveTitlesCache } from "@/src/catalog/cache";
+import {
+  getContinueItems,
+  resumeHref,
+  type ContinueItem,
+} from "@/src/library/continue";
 import type { Title } from "@/src/types/content";
 
 const RANKED_COUNT = 8;
@@ -73,6 +79,7 @@ export default function DiscoverScreen() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [ticketsOpen, setTicketsOpen] = useState(false);
   const [passOpen, setPassOpen] = useState(false);
+  const [continueItems, setContinueItems] = useState<ContinueItem[]>([]);
 
   const styles = useMemo(
     () =>
@@ -104,6 +111,7 @@ export default function DiscoverScreen() {
           paddingBottom: 120,
         },
         rankRow: { gap: 10, paddingRight: 8, marginBottom: 22 },
+        continueBlock: { marginBottom: 18 },
         picksBlock: { marginTop: 4 },
         pickGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
         midTicket: { marginBottom: 18 },
@@ -138,6 +146,21 @@ export default function DiscoverScreen() {
   useEffect(() => {
     load();
   }, [load]);
+
+  const refreshContinue = useCallback(async () => {
+    if (titles.length === 0) {
+      setContinueItems([]);
+      return;
+    }
+    const byId = new Map(titles.map((t) => [t.id, t]));
+    setContinueItems(await getContinueItems(byId, 10));
+  }, [titles]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void refreshContinue();
+    }, [refreshContinue])
+  );
 
   const filtered = useMemo(
     () => filterTitles(titles, category),
@@ -203,9 +226,7 @@ export default function DiscoverScreen() {
         }
       >
         {error ? <ErrorBanner message={error} onRetry={load} /> : null}
-        {loading && !titles.length ? (
-          <ActivityIndicator color={colors.accent} style={{ marginTop: 24 }} />
-        ) : null}
+        <BrandLoader active={loading && titles.length === 0} />
 
         {ranked.length === 0 && !loading ? (
           <EmptyState
@@ -224,6 +245,15 @@ export default function DiscoverScreen() {
               titles={filtered}
               onPressTitle={openTitle}
             />
+            {continueItems.length > 0 ? (
+              <View style={styles.continueBlock}>
+                <SectionHeader title="Continue Watching" />
+                <ContinueWatchingRow
+                  items={continueItems}
+                  onPressItem={(item) => router.push(resumeHref(item.resume))}
+                />
+              </View>
+            ) : null}
             <SectionHeader title="Trending & Popular Series" />
             <RankModePills selected={rankMode} onSelect={setRankMode} />
             <ScrollView

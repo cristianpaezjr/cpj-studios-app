@@ -1,21 +1,66 @@
 import type { Title, TitleType } from "../types/content";
 
 /** Layout preview cards when Library / Bookmark lists are short. */
-export const PREVIEW_TITLE_COUNT = 5;
+export const PREVIEW_TITLE_COUNT = 12;
+
+const PREVIEW_NAMES: Record<TitleType, string[]> = {
+  video: [
+    "Neon Corridor",
+    "After-Hours Cut",
+    "Studio Desk Reels",
+    "City Static VOD",
+    "Red Light Prefade",
+    "Cold Open Archive",
+    "Weekend Bumpers",
+    "Signal Dropout",
+    "Lobby Loop",
+    "Night Reel",
+    "Prefade Tests",
+    "Bumper Stack",
+  ],
+  comic: [
+    "Harbor Ghosts",
+    "Panel Drift",
+    "Vertical Rain",
+    "Cobalt Frames",
+    "Last Bus Out",
+    "Sketchline",
+    "Tide Marks",
+    "Glass Alley",
+    "Meter Light",
+    "Ink & Salt",
+    "Fog Pier",
+    "Gutter Quiet",
+  ],
+  book: [
+    "Paper Moon Notes",
+    "Quiet Frequency",
+    "Margin Weather",
+    "Lamp Cone Letters",
+    "Unfinished Doorbell",
+    "Tide Apartment",
+    "Clock-Salt Diary",
+    "Veloran Mist",
+    "Empty Room Index",
+    "Glass Frequency",
+    "Hallway Static",
+    "Left-On Light",
+  ],
+};
 
 function previewTitle(type: TitleType, n: number): Title {
-  const label =
-    type === "video" ? "Video" : type === "book" ? "Book" : "Comic";
+  const names = PREVIEW_NAMES[type];
+  const label = names[(n - 1) % names.length] ?? `Preview ${type} ${n}`;
   return {
     id: `preview-${type}-${n}`,
-    title: `Preview ${label} ${n}`,
+    title: label,
     type,
-    blurb: "Placeholder for layout preview",
+    blurb: "Layout preview placeholder",
     cover_url: `https://picsum.photos/seed/jrtv-preview-${type}-${n}/200/280`,
-    featured: false,
-    tags: ["preview"],
-    published_at: new Date(0).toISOString(),
-    is_free: true,
+    featured: n <= 2,
+    tags: ["preview", n % 2 === 0 ? "new" : "original"],
+    published_at: new Date(Date.now() - n * 86400000).toISOString(),
+    is_free: n % 5 !== 0,
   };
 }
 

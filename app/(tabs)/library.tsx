@@ -15,6 +15,7 @@ import { TitleCard } from "@/src/components/TitleCard";
 import { fetchTitles } from "@/src/catalog/queries";
 import { loadTitlesCache } from "@/src/catalog/cache";
 import { withPreviewTitles } from "@/src/library/placeholders";
+import { formatResumeLabel, resumeHref } from "@/src/library/continue";
 import { getRecents } from "@/src/library/storage";
 import { formatRelativeTime } from "@/src/library/time";
 import type { RecentEntry, Title } from "@/src/types/content";
@@ -128,22 +129,14 @@ export default function LibraryScreen() {
                   preview
                     ? "Preview"
                     : recent.resume
-                      ? `Resume · ${formatRelativeTime(recent.openedAt)}`
+                      ? `${formatResumeLabel(recent.resume)} · ${formatRelativeTime(recent.openedAt)}`
                       : formatRelativeTime(recent.openedAt)
                 }
                 onPress={() => {
                   if (preview) return;
                   const resume = recent.resume;
-                  if (resume?.kind === "video") {
-                    router.push(`/watch/${resume.episodeId}`);
-                    return;
-                  }
-                  if (resume?.kind === "comic") {
-                    router.push(`/read/comic/${resume.chapterId}`);
-                    return;
-                  }
-                  if (resume?.kind === "book") {
-                    router.push(`/read/book/${resume.chapterId}`);
+                  if (resume) {
+                    router.push(resumeHref(resume));
                     return;
                   }
                   router.push(`/title/${title.id}`);

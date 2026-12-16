@@ -4,6 +4,7 @@ import { Text, TextInput } from "@/src/theme/AppText";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ContinueWatchingRow } from "@/src/components/ContinueWatchingRow";
 import { ProfileAvatar } from "@/src/components/ProfileAvatar";
 import { ScreenHeader } from "@/src/components/ScreenHeader";
 import { SocialLinksGrid } from "@/src/components/SocialLinksGrid";
@@ -11,7 +12,13 @@ import { ShopSheet } from "@/src/components/ShopSheet";
 import { StudioPassSheet } from "@/src/components/StudioPassSheet";
 import { TicketCard } from "@/src/components/TicketCard";
 import { TicketPacksSheet } from "@/src/components/TicketPacksSheet";
-import { fetchSocialLinks } from "@/src/catalog/queries";
+import { fetchSocialLinks, fetchTitles } from "@/src/catalog/queries";
+import { loadTitlesCache } from "@/src/catalog/cache";
+import {
+  getContinueItems,
+  resumeHref,
+  type ContinueItem,
+} from "@/src/library/continue";
 import { LEGAL_DOC_LIST } from "@/src/legal/documents";
 import { getTicketBalance } from "@/src/monetization/wallet";
 import { clearAvatar, getAvatarUri } from "@/src/profile/avatar";
@@ -39,8 +46,15 @@ import {
   setUsername,
   type UsernameChangeStatus,
 } from "@/src/profile/username";
+import {
+  GENDER_OPTIONS,
+  genderLabel,
+  getGenderOrNull,
+  setGender,
+  type Gender,
+} from "@/src/profile/gender";
 import { useTheme } from "@/src/theme/ThemeContext";
-import type { SocialLink } from "@/src/types/content";
+import type { SocialLink, Title } from "@/src/types/content";
 
 export default function MeScreen() {
   const insets = useSafeAreaInsets();
@@ -71,11 +85,16 @@ export default function MeScreen() {
   const [ticketsOpen, setTicketsOpen] = useState(false);
   const [passOpen, setPassOpen] = useState(false);
   const [shopOpen, setShopOpen] = useState(false);
+  const [gender, setGenderState] = useState<Gender | null>(null);
+  const [continueItems, setContinueItems] = useState<ContinueItem[]>([]);
 
   useFocusEffect(
     useCallback(() => {
       let alive = true;
       (async () => {
+        const catalog = await fetchTitles().catch(
+          async () => (await loadTitlesCache()) ?? ([] as Title[])
+        );
         const [
           nextBalance,
           nextAvatar,
@@ -84,6 +103,8 @@ export default function MeScreen() {
           nextUsername,
           nextUsernameStatus,
           nextSocials,
+          nextGender,
+          nextContinue,
         ] = await Promise.all([
           getTicketBalance(),
           getAvatarUri(),
@@ -92,6 +113,11 @@ export default function MeScreen() {
           getUsername(),
           getUsernameChangeStatus(),
           fetchSocialLinks().catch(() => [] as SocialLink[]),
+          getGenderOrNull(),
+          getContinueItems(
+            new Map(catalog.map((t) => [t.id, t])),
+            8
+          ),
         ]);
         if (!alive) return;
         setBalance(nextBalance);
@@ -101,12 +127,53 @@ export default function MeScreen() {
         setUsernameState(nextUsername);
         setUsernameStatus(nextUsernameStatus);
         setSocials(nextSocials);
+        setGenderState(nextGender);
+        setContinueItems(nextContinue);
       })();
       return () => {
         alive = false;
       };
     }, [])
   );
+
+  const openGenderPicker = useCallback(() => {
+    const apply = (value: Gender) => {
+      void (async () => {
+        await setGender(value);
+        setGenderState(value);
+      })();
+    };
+
+    if (Platform.OS === "ios") {
+      const options = [...GENDER_OPTIONS.map((o) => o.label), "Cancel"];
+      ActionSheetIOS.showActionSheetWithOptions(
+        {
+          options,
+          cancelButtonIndex: options.length - 1,
+          title: "Gender",
+          message: "Saved only on this device. Used for splash quotes.",
+        },
+        (index) => {
+          if (index >= 0 && index < GENDER_OPTIONS.length) {
+            apply(GENDER_OPTIONS[index]!.value);
+          }
+        }
+      );
+      return;
+    }
+
+    Alert.alert(
+      "Gender",
+      "Saved only on this device. Used for splash quotes.",
+      [
+        ...GENDER_OPTIONS.map((opt) => ({
+          text: opt.label,
+          onPress: () => apply(opt.value),
+        })),
+        { text: "Cancel", style: "cancel" as const },
+      ]
+    );
+  }, []);
 
   const onAvatarPress = useCallback(() => {
     const chooseLibrary = async () => {
@@ -322,8 +389,32 @@ export default function MeScreen() {
                 ) : null}
               </View>
             </Pressable>
+            <Pressable
+              onPress={openGenderPicker}
+              accessibilityRole="button"
+              accessibilityLabel="Edit gender"
+              hitSlop={8}
+              style={{ marginTop: 4 }}
+            >
+              <View style={styles.nameRow}>
+                <Text style={styles.heroSub} numberOfLines={1}>
+                  Gender · {genderLabel(gender)}
+                </Text>
+                <Ionicons name="pencil" size={12} color={colors.muted} />
+              </View>
+            </Pressable>
           </View>
         </View>
+
+        {continueItems.length > 0 ? (
+          <>
+            <Text style={styles.section}>Continue</Text>
+            <ContinueWatchingRow
+              items={continueItems}
+              onPressItem={(item) => router.push(resumeHref(item.resume))}
+            />
+          </>
+        ) : null}
 
         <Text style={styles.section}>Box Office</Text>
         <TicketCard

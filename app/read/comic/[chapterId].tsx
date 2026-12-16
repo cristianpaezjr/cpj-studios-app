@@ -119,14 +119,18 @@ export default function ComicReaderScreen() {
   }, [chapterId]);
 
   useEffect(() => {
+    if (!chapter) return;
+    const flush = () => {
+      void setProgress(chapter.title_id, {
+        kind: "comic",
+        chapterId: chapter.id,
+        scrollY: scrollY.current,
+      });
+    };
+    const timer = setInterval(flush, 5000);
     return () => {
-      if (chapter) {
-        void setProgress(chapter.title_id, {
-          kind: "comic",
-          chapterId: chapter.id,
-          scrollY: scrollY.current,
-        });
-      }
+      clearInterval(timer);
+      flush();
     };
   }, [chapter]);
 

@@ -4,8 +4,10 @@ import {
   getRecents,
   toggleBookmark,
   getBookmarks,
+  getAllProgress,
   setProgress,
   getProgress,
+  isBookmarked,
 } from "./storage";
 
 jest.mock("@react-native-async-storage/async-storage", () => {
@@ -68,5 +70,17 @@ describe("library storage", () => {
       chapterId: "ch1",
       scrollY: 120,
     });
+    expect(await getAllProgress()).toMatchObject({
+      t1: { kind: "comic", chapterId: "ch1", scrollY: 120 },
+    });
+    expect(await isBookmarked("t1")).toBe(false);
+  });
+
+  it("migrates legacy cpj keys into jrtv keys", async () => {
+    await AsyncStorage.setItem("cpj.bookmarks", JSON.stringify(["legacy"]));
+    expect(await getBookmarks()).toEqual(["legacy"]);
+    expect(await AsyncStorage.getItem("jrtv.bookmarks")).toBe(
+      JSON.stringify(["legacy"])
+    );
   });
 });
