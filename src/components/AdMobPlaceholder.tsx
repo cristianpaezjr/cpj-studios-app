@@ -1,19 +1,20 @@
 import { useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "@/src/theme/AppText";
+import type { AdBannerSize } from "@/src/monetization/ads";
 import type { AdSlotId } from "@/src/monetization/types";
 import { useTheme } from "@/src/theme/ThemeContext";
 
-export type AdMobPlaceholderSize = "banner" | "largeBanner" | "mediumRectangle";
+export type AdMobPlaceholderSize = AdBannerSize;
 
 type Props = {
   slotId: AdSlotId;
-  size?: AdMobPlaceholderSize;
+  size?: AdBannerSize;
   unitId?: string;
   onPress?: () => void;
 };
 
-const HEIGHT: Record<AdMobPlaceholderSize, number> = {
+const HEIGHT: Record<AdBannerSize, number> = {
   banner: 50,
   largeBanner: 100,
   mediumRectangle: 250,

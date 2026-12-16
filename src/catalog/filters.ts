@@ -1,6 +1,7 @@
 import type { Title } from "../types/content";
 
-export const DISCOVER_CATEGORIES = [
+/** Built-in shelf / format chips (not genre tags). */
+const SYSTEM_CATEGORIES = [
   "All",
   "Free",
   "New",
@@ -11,9 +12,86 @@ export const DISCOVER_CATEGORIES = [
   "Comics",
 ] as const;
 
+/**
+ * Genre / topic chips. Filter matches `title.tags` against the slug in
+ * `TAG_CHIP` (tag content in Supabase with these slugs to show up).
+ */
+export const GENRE_CATEGORIES = [
+  "Animation",
+  "Anime",
+  "Short Films",
+  "Feature Films",
+  "AI Films",
+  "Live Action",
+  "Stop Motion",
+  "3D",
+  "2D",
+  "Experimental",
+  "Web Series",
+  "Mini Series",
+  "Anthology",
+  "Trailers",
+  "Behind the Scenes",
+  "Interviews",
+  "Action",
+  "Adventure",
+  "Comedy",
+  "Drama",
+  "Romance",
+  "Horror",
+  "Thriller",
+  "Mystery",
+  "Crime",
+  "True Crime",
+  "Sci-Fi",
+  "Fantasy",
+  "Superhero",
+  "Mecha",
+  "Martial Arts",
+  "Western",
+  "War",
+  "Slice of Life",
+  "Coming of Age",
+  "Teen",
+  "Kids",
+  "Family",
+  "Documentary",
+  "News",
+  "Reality",
+  "Music",
+  "Sports",
+  "Gaming",
+  "Tech",
+  "Cooking",
+  "Food",
+  "Health",
+  "Fitness",
+  "Lifestyle",
+  "Fashion",
+  "Beauty",
+  "Travel",
+  "Nature",
+  "Animals",
+  "Art",
+  "Design",
+  "Poetry",
+  "Education",
+  "History",
+  "Political",
+  "Spiritual",
+  "Faith",
+  "LGBT",
+  "Indie",
+] as const;
+
+export const DISCOVER_CATEGORIES = [
+  ...SYSTEM_CATEGORIES,
+  ...GENRE_CATEGORIES,
+] as const;
+
 export type DiscoverCategory = (typeof DISCOVER_CATEGORIES)[number];
 
-/** Type-only chips (Library / Bookmark) — no Free / New / Plus / etc. */
+/** Type-only chips (Library / Bookmark) — no Free / New / Plus / genres. */
 export const CONTENT_CATEGORIES = [
   "All",
   "Video",
@@ -32,11 +110,86 @@ const TYPE_CHIP: Partial<Record<DiscoverCategory, Title["type"]>> = {
   Comics: "comic",
 };
 
+/** Display label → tag slug stored on titles. */
 const TAG_CHIP: Partial<Record<DiscoverCategory, string>> = {
   New: "new",
   Original: "original",
   Plus: "plus",
+  Animation: "animation",
+  Anime: "anime",
+  "Short Films": "short-films",
+  "Feature Films": "feature-films",
+  "AI Films": "ai-films",
+  "Live Action": "live-action",
+  "Stop Motion": "stop-motion",
+  "3D": "3d",
+  "2D": "2d",
+  Experimental: "experimental",
+  "Web Series": "web-series",
+  "Mini Series": "mini-series",
+  Anthology: "anthology",
+  Trailers: "trailers",
+  "Behind the Scenes": "behind-the-scenes",
+  Interviews: "interviews",
+  Action: "action",
+  Adventure: "adventure",
+  Comedy: "comedy",
+  Drama: "drama",
+  Romance: "romance",
+  Horror: "horror",
+  Thriller: "thriller",
+  Mystery: "mystery",
+  Crime: "crime",
+  "True Crime": "true-crime",
+  "Sci-Fi": "sci-fi",
+  Fantasy: "fantasy",
+  Superhero: "superhero",
+  Mecha: "mecha",
+  "Martial Arts": "martial-arts",
+  Western: "western",
+  War: "war",
+  "Slice of Life": "slice-of-life",
+  "Coming of Age": "coming-of-age",
+  Teen: "teen",
+  Kids: "kids",
+  Family: "family",
+  Documentary: "documentary",
+  News: "news",
+  Reality: "reality",
+  Music: "music",
+  Sports: "sports",
+  Gaming: "gaming",
+  Tech: "tech",
+  Cooking: "cooking",
+  Food: "food",
+  Health: "health",
+  Fitness: "fitness",
+  Lifestyle: "lifestyle",
+  Fashion: "fashion",
+  Beauty: "beauty",
+  Travel: "travel",
+  Nature: "nature",
+  Animals: "animals",
+  Art: "art",
+  Design: "design",
+  Poetry: "poetry",
+  Education: "education",
+  History: "history",
+  Political: "political",
+  Spiritual: "spiritual",
+  Faith: "faith",
+  LGBT: "lgbt",
+  Indie: "indie",
 };
+
+function normalizeTag(raw: string): string {
+  return raw.trim().toLowerCase().replace(/[_\s]+/g, "-");
+}
+
+function titleHasTag(title: Title, slug: string): boolean {
+  const want = normalizeTag(slug);
+  return (title.tags ?? []).some((t) => normalizeTag(t) === want);
+}
 
 export function filterTitles(
   titles: Title[],
@@ -49,7 +202,7 @@ export function filterTitles(
   const type = TYPE_CHIP[category];
   if (type) return titles.filter((t) => t.type === type);
   const tag = TAG_CHIP[category];
-  if (tag) return titles.filter((t) => t.tags.includes(tag));
+  if (tag) return titles.filter((t) => titleHasTag(t, tag));
   return titles;
 }
 

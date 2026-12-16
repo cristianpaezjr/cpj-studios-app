@@ -23,6 +23,7 @@ import {
   getProgress,
   toggleBookmark,
 } from "@/src/library/storage";
+import { gateTitleOpen } from "@/src/monetization/accessGate";
 import type { Chapter, Episode, Title } from "@/src/types/content";
 import { useTheme } from "@/src/theme/ThemeContext";
 
@@ -257,7 +258,12 @@ export default function TitleDetailScreen() {
                     key={ep.id}
                     label={`${ep.number}. ${ep.name}`}
                     meta={ep.source === "youtube" ? "YouTube" : "Studio hosted"}
-                    onPress={() => router.push(`/watch/${ep.id}`)}
+                    onPress={() => {
+                      void (async () => {
+                        const ok = await gateTitleOpen(title);
+                        if (ok) router.push(`/watch/${ep.id}`);
+                      })();
+                    }}
                   />
                 ))}
                 {chapters.map((ch) =>
@@ -266,7 +272,12 @@ export default function TitleDetailScreen() {
                       key={ch.id}
                       label={`${ch.number}. ${ch.name}`}
                       meta="Vertical comic"
-                      onPress={() => router.push(`/read/comic/${ch.id}`)}
+                      onPress={() => {
+                        void (async () => {
+                          const ok = await gateTitleOpen(title);
+                          if (ok) router.push(`/read/comic/${ch.id}`);
+                        })();
+                      }}
                     />
                   ) : (
                     <ChapterAccordionRow
@@ -278,11 +289,16 @@ export default function TitleDetailScreen() {
                           cur === ch.id ? null : ch.id
                         )
                       }
-                      onSelectPage={(pageIndex) =>
-                        router.push(
-                          `/read/book/${ch.id}?page=${pageIndex + 1}`
-                        )
-                      }
+                      onSelectPage={(pageIndex) => {
+                        void (async () => {
+                          const ok = await gateTitleOpen(title);
+                          if (ok) {
+                            router.push(
+                              `/read/book/${ch.id}?page=${pageIndex + 1}`
+                            );
+                          }
+                        })();
+                      }}
                     />
                   )
                 )}

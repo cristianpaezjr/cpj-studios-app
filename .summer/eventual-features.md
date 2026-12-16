@@ -2,7 +2,7 @@
 
 Features you said you’ll add later. Not in the current ship. Ask the agent “what’s left eventual?” or open this file.
 
-Last updated: 2026-12-14 (bug form + search marked shipped)
+Last updated: 2026-12-16 (final-stage + suggestion reminders parked for later)
 
 ## Accounts & creators
 
@@ -38,6 +38,26 @@ Last updated: 2026-12-14 (bug form + search marked shipped)
 ## Product polish (called out as later)
 
 - [x] Discover search screen (header search → `SearchMenu`)
-- [ ] Real ranking API (Trending/Popular deltas are placeholders)
+- [x] **New for you** rail (Discover + New; unseen recent titles)
+- [x] Long-press clear Continue / Library history
+- [x] Offline chapter cache (books + comics; file cache + network fallback)
 - [ ] Show profile avatar / name outside Me (other tabs, social surfaces) if accounts need it
 - [x] Username change limits (5; display name remains 3)
+
+## Suggested next (parked — pick up later)
+
+High-value ideas from 2026-12-16 wrap-up. Not in the current ship.
+
+- [ ] **Push “new drop” notifications** (biggest retention win for a studio app)
+- [ ] **Simple CMS / admin** — publish without hand SQL (private form or Notion→Supabase)
+- [ ] **Downloads / offline shelf UI** — surface existing chapter cache as “Available offline”
+- [ ] **Watchlist + finished** — separate from Continue
+- [ ] **Share cards** — deep link to a title with cover + studio branding
+- [ ] **Creator notes / behind-the-scenes** per title (before generic comments)
+- [ ] **Pass usage meter** on Me — “N of 5 Fan previews left”
+- [ ] Prefer next sprint: push for new drops **or** tiny publish admin
+
+## Blocked / later
+
+- [ ] **Real ranking API** (Trending/Popular deltas stay placeholders until analytics-backed ranks ship)
+- [ ] Full auth, comments/likes, multi-creator accounts (hold — moderation + support load)

@@ -77,6 +77,7 @@ export function TicketPacksSheet({ visible, onClose }: Props) {
               source={require("../../assets/monetization/ticket-pack-big.png")}
               style={styles.heroArt}
               resizeMode="contain"
+              fadeDuration={0}
             />
             <View style={styles.heroCopy}>
               <Text style={styles.balance}>You have {balance}</Text>

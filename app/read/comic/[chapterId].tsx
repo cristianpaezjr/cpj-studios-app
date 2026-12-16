@@ -21,6 +21,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { trackContentOpen } from "@/src/analytics/track";
 import { ErrorBanner } from "@/src/components/ErrorBanner";
 import { fetchChapter } from "@/src/catalog/queries";
+import {
+  cacheChapter,
+  loadCachedChapter,
+} from "@/src/library/chapterCache";
 import { getProgress, setProgress } from "@/src/library/storage";
 import type { Chapter } from "@/src/types/content";
 import { useTheme } from "@/src/theme/ThemeContext";
@@ -88,11 +92,25 @@ export default function ComicReaderScreen() {
     (async () => {
       if (!chapterId) return;
       try {
-        const next = await fetchChapter(chapterId);
+        let next: Chapter | null = null;
+        try {
+          next = await fetchChapter(chapterId);
+          // Cache in background — don't swap URLs mid-read (image remount flash).
+          if (next) {
+            void cacheChapter(next);
+          }
+        } catch {
+          next = await loadCachedChapter(chapterId);
+        }
         if (!alive) return;
         if (!next) {
-          setError("Chapter not found");
-          return;
+          const offline = await loadCachedChapter(chapterId);
+          if (!alive) return;
+          if (!offline) {
+            setError("Chapter not found");
+            return;
+          }
+          next = offline;
         }
         setChapter(next);
         trackContentOpen({
@@ -107,7 +125,13 @@ export default function ComicReaderScreen() {
         }
       } catch (e) {
         if (alive) {
-          setError(e instanceof Error ? e.message : "Failed to load chapter");
+          const offline = await loadCachedChapter(chapterId);
+          if (offline) {
+            setChapter(offline);
+            setError(null);
+          } else {
+            setError(e instanceof Error ? e.message : "Failed to load chapter");
+          }
         }
       } finally {
         if (alive) setLoading(false);

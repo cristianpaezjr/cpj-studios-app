@@ -1,12 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "@/src/theme/AppText";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BrandLoader } from "@/src/components/BrandLoader";
 import { EmptyState } from "@/src/components/EmptyState";
 import { ErrorBanner } from "@/src/components/ErrorBanner";
-import { fetchLatestItems, type LatestItem } from "@/src/catalog/queries";
+import { SectionHeader } from "@/src/components/SectionHeader";
+import { TitleRail } from "@/src/components/TitleRail";
+import { pickNewForYou } from "@/src/catalog/newForYou";
+import { fetchLatestItems, fetchTitles, type LatestItem } from "@/src/catalog/queries";
+import { loadTitlesCache } from "@/src/catalog/cache";
+import type { Title } from "@/src/types/content";
 import { useTheme } from "@/src/theme/ThemeContext";
 
 export default function NewScreen() {
@@ -25,6 +30,7 @@ export default function NewScreen() {
           fontSize: 13,
         },
         content: { paddingBottom: 120 },
+        railBlock: { marginBottom: 16 },
         list: { gap: 10 },
         row: {
           backgroundColor: colors.surface,
@@ -41,6 +47,7 @@ export default function NewScreen() {
     [colors]
   );
   const [items, setItems] = useState<LatestItem[]>([]);
+  const [newForYou, setNewForYou] = useState<Title[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -48,7 +55,12 @@ export default function NewScreen() {
     setLoading(true);
     setError(null);
     try {
-      setItems(await fetchLatestItems());
+      const [latest, titles] = await Promise.all([
+        fetchLatestItems(),
+        fetchTitles().catch(async () => (await loadTitlesCache()) ?? []),
+      ]);
+      setItems(latest);
+      setNewForYou(await pickNewForYou(titles, 10));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load new releases");
     } finally {
@@ -60,6 +72,21 @@ export default function NewScreen() {
     void load();
   }, [load]);
 
+  useFocusEffect(
+    useCallback(() => {
+      void (async () => {
+        try {
+          const titles =
+            (await fetchTitles().catch(async () => (await loadTitlesCache()) ?? [])) ??
+            [];
+          setNewForYou(await pickNewForYou(titles, 10));
+        } catch {
+          // keep previous rail
+        }
+      })();
+    }, [])
+  );
+
   return (
     <View style={[styles.screen, { paddingTop: insets.top + 8 }]}>
       <Text style={styles.brand}>New</Text>
@@ -67,6 +94,16 @@ export default function NewScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         {error ? <ErrorBanner message={error} onRetry={load} /> : null}
         <BrandLoader active={loading && items.length === 0} />
+        {newForYou.length > 0 ? (
+          <View style={styles.railBlock}>
+            <SectionHeader title="New for you" />
+            <TitleRail
+              titles={newForYou}
+              chip="New"
+              onPressTitle={(t) => router.push(`/title/${t.id}`)}
+            />
+          </View>
+        ) : null}
         {!loading && items.length === 0 ? (
           <EmptyState
             centered

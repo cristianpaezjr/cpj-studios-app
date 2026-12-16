@@ -51,7 +51,12 @@ export function StorePackTile({
       ) : null}
       <View style={styles.artWrap}>
         {image != null ? (
-          <Image source={image} style={styles.art} resizeMode="contain" />
+          <Image
+            source={image}
+            style={styles.art}
+            resizeMode="contain"
+            fadeDuration={0}
+          />
         ) : (
           <View style={[styles.art, styles.artFallback]} />
         )}

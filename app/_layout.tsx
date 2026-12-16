@@ -1,13 +1,6 @@
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import {
-  ComicNeue_300Light,
-  ComicNeue_300Light_Italic,
-  ComicNeue_400Regular,
-  ComicNeue_400Regular_Italic,
-  ComicNeue_700Bold,
-  ComicNeue_700Bold_Italic,
-} from "@expo-google-fonts/comic-neue";
+import { Bangers_400Regular } from "@expo-google-fonts/bangers";
 import { useFonts } from "expo-font";
 import * as SplashScreen from "expo-splash-screen";
 import { useCallback, useEffect, useState } from "react";
@@ -16,6 +9,9 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "react-native-reanimated";
 import { BrandSplash } from "@/src/components/BrandSplash";
 import { GenderPromptSheet } from "@/src/components/GenderPromptSheet";
+import { initializeAds } from "@/src/monetization/ads";
+import { preloadMonetizationArt } from "@/src/monetization/preloadArt";
+import { configureRevenueCat } from "@/src/monetization/revenuecat";
 import {
   getGenderOrNull,
   getGenderPromptSeen,
@@ -39,6 +35,9 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
   useEffect(() => {
     if (fontsReady) {
       void SplashScreen.hideAsync();
+      void initializeAds();
+      void configureRevenueCat();
+      void preloadMonetizationArt();
     }
   }, [fontsReady]);
 
@@ -111,12 +110,7 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({
-    ComicNeue_300Light,
-    ComicNeue_300Light_Italic,
-    ComicNeue_400Regular,
-    ComicNeue_400Regular_Italic,
-    ComicNeue_700Bold,
-    ComicNeue_700Bold_Italic,
+    Bangers_400Regular,
   });
 
   const fontsReady = loaded || !!error;

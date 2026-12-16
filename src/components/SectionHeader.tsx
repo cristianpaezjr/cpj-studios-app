@@ -7,9 +7,17 @@ import { useTheme } from "../theme/ThemeContext";
 type Props = {
   title: string;
   onPress?: () => void;
+  /** Text action on the right (e.g. Clear) — wins over chevron. */
+  actionLabel?: string;
+  onAction?: () => void;
 };
 
-export function SectionHeader({ title, onPress }: Props) {
+export function SectionHeader({
+  title,
+  onPress,
+  actionLabel,
+  onAction,
+}: Props) {
   const { colors } = useTheme();
   const styles = useMemo(
     () =>
@@ -25,6 +33,14 @@ export function SectionHeader({ title, onPress }: Props) {
           fontSize: 16,
           fontWeight: "700",
           letterSpacing: -0.2,
+          flexShrink: 1,
+        },
+        action: {
+          color: colors.muted,
+          fontSize: 13,
+          fontWeight: "600",
+          paddingVertical: 4,
+          paddingHorizontal: 4,
         },
         spacer: { width: 18 },
       }),
@@ -32,18 +48,24 @@ export function SectionHeader({ title, onPress }: Props) {
   );
 
   return (
-    <Pressable
-      onPress={onPress}
-      disabled={!onPress}
-      style={styles.row}
-      accessibilityRole={onPress ? "button" : undefined}
-    >
-      <Text style={styles.title}>{title}</Text>
-      {onPress ? (
+    <View style={styles.row}>
+      <Pressable
+        onPress={onPress}
+        disabled={!onPress}
+        accessibilityRole={onPress ? "button" : undefined}
+        style={{ flex: 1 }}
+      >
+        <Text style={styles.title}>{title}</Text>
+      </Pressable>
+      {actionLabel && onAction ? (
+        <Pressable onPress={onAction} hitSlop={8} accessibilityRole="button">
+          <Text style={styles.action}>{actionLabel}</Text>
+        </Pressable>
+      ) : onPress ? (
         <Ionicons name="chevron-forward" size={18} color={colors.muted} />
       ) : (
         <View style={styles.spacer} />
       )}
-    </Pressable>
+    </View>
   );
 }

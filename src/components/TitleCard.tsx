@@ -7,6 +7,7 @@ import { useTheme } from "../theme/ThemeContext";
 type Props = {
   title: Title;
   onPress: () => void;
+  onLongPress?: () => void;
   trailing?: string;
   trailingNode?: ReactNode;
   onTrailingPress?: () => void;
@@ -16,6 +17,7 @@ type Props = {
 export function TitleCard({
   title,
   onPress,
+  onLongPress,
   trailing,
   trailingNode,
   onTrailingPress,
@@ -93,7 +95,12 @@ export function TitleCard({
     ) : null;
 
   return (
-    <Pressable onPress={onPress} style={styles.row} accessibilityRole="button">
+    <Pressable
+      onPress={onPress}
+      onLongPress={onLongPress}
+      style={styles.row}
+      accessibilityRole="button"
+    >
       <Image source={{ uri: title.cover_url }} style={styles.cover} />
       <View style={styles.copy}>
         <Text style={styles.name} numberOfLines={2}>

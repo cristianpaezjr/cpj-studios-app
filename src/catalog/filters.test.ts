@@ -4,6 +4,7 @@ import {
   rankTitlesByPopularity,
   sortOthersLike,
   DISCOVER_CATEGORIES,
+  GENRE_CATEGORIES,
   placeholderDelta,
 } from "./filters";
 import type { Title } from "../types/content";
@@ -16,7 +17,7 @@ const sample: Title[] = [
     blurb: "",
     cover_url: "",
     featured: true,
-    tags: ["original"],
+    tags: ["original", "animation", "Cooking"],
     published_at: "2026-01-01",
     is_free: true,
   },
@@ -27,7 +28,7 @@ const sample: Title[] = [
     blurb: "",
     cover_url: "",
     featured: false,
-    tags: ["new", "plus"],
+    tags: ["new", "plus", "lgbt"],
     published_at: "2026-02-01",
     is_free: true,
   },
@@ -38,7 +39,7 @@ const sample: Title[] = [
     blurb: "",
     cover_url: "",
     featured: false,
-    tags: [],
+    tags: ["ai-films", "short_films"],
     published_at: "2026-03-01",
     is_free: false,
   },
@@ -61,8 +62,16 @@ describe("filterTitles", () => {
     expect(filterTitles(sample, "Free").map((t) => t.id)).toEqual(["1", "2"]);
   });
 
-  it("exposes placeholder categories", () => {
-    expect(DISCOVER_CATEGORIES).toEqual([
+  it("filters genre chips by tag slug (case / underscore tolerant)", () => {
+    expect(filterTitles(sample, "Animation").map((t) => t.id)).toEqual(["1"]);
+    expect(filterTitles(sample, "Cooking").map((t) => t.id)).toEqual(["1"]);
+    expect(filterTitles(sample, "LGBT").map((t) => t.id)).toEqual(["2"]);
+    expect(filterTitles(sample, "AI Films").map((t) => t.id)).toEqual(["3"]);
+    expect(filterTitles(sample, "Short Films").map((t) => t.id)).toEqual(["3"]);
+  });
+
+  it("keeps system chips and expands genres", () => {
+    expect(DISCOVER_CATEGORIES.slice(0, 8)).toEqual([
       "All",
       "Free",
       "New",
@@ -72,6 +81,12 @@ describe("filterTitles", () => {
       "Books",
       "Comics",
     ]);
+    expect(GENRE_CATEGORIES).toContain("Animation");
+    expect(GENRE_CATEGORIES).toContain("Short Films");
+    expect(GENRE_CATEGORIES).toContain("AI Films");
+    expect(GENRE_CATEGORIES).toContain("LGBT");
+    expect(GENRE_CATEGORIES).toContain("Cooking");
+    expect(DISCOVER_CATEGORIES.length).toBeGreaterThan(40);
   });
 });
 

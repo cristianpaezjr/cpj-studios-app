@@ -25,6 +25,10 @@ import { trackContentOpen } from "@/src/analytics/track";
 import { ErrorBanner } from "@/src/components/ErrorBanner";
 import { chapterPageCount } from "@/src/catalog/chapterPages";
 import { fetchChapter, fetchChapters, fetchTitle } from "@/src/catalog/queries";
+import {
+  cacheChapter,
+  loadCachedChapter,
+} from "@/src/library/chapterCache";
 import { getProgress, setProgress } from "@/src/library/storage";
 import type { Chapter } from "@/src/types/content";
 import { useTheme } from "@/src/theme/ThemeContext";
@@ -167,11 +171,26 @@ export default function BookReaderScreen() {
       setPageIndex(0);
       pageIndexRef.current = 0;
       try {
-        const next = await fetchChapter(chapterId);
+        let next: Chapter | null = null;
+        try {
+          next = await fetchChapter(chapterId);
+          // Cache in the background — do not swap chapter state mid-read
+          // (local URLs remount images and flash "different" page content).
+          if (next) {
+            void cacheChapter(next);
+          }
+        } catch {
+          next = await loadCachedChapter(chapterId);
+        }
         if (!alive) return;
         if (!next) {
-          setError("Chapter not found");
-          return;
+          const offline = await loadCachedChapter(chapterId);
+          if (!alive) return;
+          if (!offline) {
+            setError("Chapter not found");
+            return;
+          }
+          next = offline;
         }
         setChapter(next);
         trackContentOpen({
@@ -182,7 +201,7 @@ export default function BookReaderScreen() {
         const total = chapterPageCount(next);
         const [progress, all, title] = await Promise.all([
           getProgress(next.title_id),
-          fetchChapters(next.title_id),
+          fetchChapters(next.title_id).catch(() => [] as Chapter[]),
           fetchTitle(next.title_id).catch(() => null),
         ]);
         if (!alive) return;
@@ -204,7 +223,13 @@ export default function BookReaderScreen() {
         pageIndexRef.current = start;
       } catch (e) {
         if (alive) {
-          setError(e instanceof Error ? e.message : "Failed to load chapter");
+          const offline = await loadCachedChapter(chapterId);
+          if (offline) {
+            setChapter(offline);
+            setError(null);
+          } else {
+            setError(e instanceof Error ? e.message : "Failed to load chapter");
+          }
         }
       } finally {
         if (alive) setLoading(false);

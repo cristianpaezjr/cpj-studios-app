@@ -13,7 +13,11 @@ import { Text } from "@/src/theme/AppText";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { STUDIO_PASS_TIERS } from "../monetization/config";
-import type { StudioPassTier } from "../monetization/types";
+import {
+  isTierConfigured,
+  purchaseStudioPass,
+  restorePurchases,
+} from "../monetization/iap";
 import { useTheme } from "../theme/ThemeContext";
 import { StorePackTile } from "./StorePackTile";
 
@@ -21,15 +25,6 @@ type Props = {
   visible: boolean;
   onClose: () => void;
 };
-
-function productId(tier: StudioPassTier): string {
-  return Platform.OS === "ios" ? tier.iosProductId : tier.androidProductId;
-}
-
-function isConfigured(tier: StudioPassTier): boolean {
-  if (tier.period === "free") return true;
-  return productId(tier).trim().length > 0;
-}
 
 export function StudioPassSheet({ visible, onClose }: Props) {
   const insets = useSafeAreaInsets();
@@ -71,13 +66,14 @@ export function StudioPassSheet({ visible, onClose }: Props) {
               source={require("../../assets/monetization/ticket-stack.png")}
               style={styles.promoArt}
               resizeMode="contain"
+              fadeDuration={0}
             />
             <View style={{ flex: 1 }}>
               <Text style={styles.promoTitle}>First month discount</Text>
               <Text style={styles.promoBody}>
-                Crew & VIP start cheaper the first month, then renew at the
-                regular price via {storeLabel}. Cancel anytime in store
-                settings.
+                Crew & VIP start cheaper the first month, then renew at $4.99 /
+                $9.99 via {storeLabel}. Fan stays free with 5 previews / month
+                sitewide. Cancel anytime in store settings.
               </Text>
             </View>
           </View>
@@ -88,7 +84,7 @@ export function StudioPassSheet({ visible, onClose }: Props) {
             contentContainerStyle={styles.packRow}
           >
             {STUDIO_PASS_TIERS.map((tier) => {
-              const ready = isConfigured(tier);
+              const ready = isTierConfigured(tier);
               const intro = tier.firstMonthPriceLabel;
               const ctaPrice =
                 tier.period === "free"
@@ -111,35 +107,53 @@ export function StudioPassSheet({ visible, onClose }: Props) {
                     intro && tier.period !== "free"
                       ? `Then ${tier.priceLabel}`
                       : ready
-                        ? undefined
+                        ? `Via ${storeLabel}`
                         : "Coming soon"
                   }
                   busy={busyId === tier.id}
-                  onPress={() => {
+                  onPress={async () => {
                     if (busyId) return;
                     setBusyId(tier.id);
-                    if (tier.period === "free") {
-                      Alert.alert(
-                        "Fan Pass",
-                        "Free Fan Pass will activate in-app once accounts ship. You’re on the free track for now."
-                      );
-                    } else if (!ready) {
-                      Alert.alert(
-                        "Not configured yet",
-                        `Add a ${storeLabel} subscription product ID for ${tier.name} (with intro offer ${intro ?? tier.priceLabel}) to enable purchase.`
-                      );
-                    } else {
-                      Alert.alert(
-                        "Studio Pass",
-                        "Subscription IAP module not wired yet. Use a dev build with expo-iap or RevenueCat, then connect this tier."
-                      );
+                    try {
+                      if (tier.period === "free") {
+                        Alert.alert(
+                          "Fan Pass",
+                          "You’re on Fan Pass: 5 free previews each month across all app content. Upgrade to Crew or VIP for unlimited unlocks by tier."
+                        );
+                        return;
+                      }
+                      const result = await purchaseStudioPass(tier);
+                      if (result.ok) {
+                        Alert.alert(
+                          "Studio Pass",
+                          result.active
+                            ? `${tier.name} is active on this account.`
+                            : "Purchase completed. If access doesn’t show, tap Restore."
+                        );
+                      } else {
+                        Alert.alert(
+                          ready ? "Purchase" : "Not configured yet",
+                          result.message
+                        );
+                      }
+                    } finally {
+                      setBusyId(null);
                     }
-                    setBusyId(null);
                   }}
                 />
               );
             })}
           </ScrollView>
+
+          <Pressable
+            style={styles.restore}
+            onPress={async () => {
+              const r = await restorePurchases();
+              Alert.alert("Restore", r.message);
+            }}
+          >
+            <Text style={styles.restoreText}>Restore purchases</Text>
+          </Pressable>
         </View>
       </View>
     </Modal>
@@ -210,5 +224,7 @@ function makeStyles(colors: ReturnType<typeof useTheme>["colors"]) {
       paddingHorizontal: 2,
       paddingBottom: 8,
     },
+    restore: { alignSelf: "center", paddingVertical: 12 },
+    restoreText: { color: colors.muted, fontSize: 13, fontWeight: "600" },
   });
 }

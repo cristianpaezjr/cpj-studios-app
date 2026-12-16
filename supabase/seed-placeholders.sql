@@ -2,6 +2,7 @@
 -- ~30 titles, multi-episode/chapter stacks, fake Popular opens.
 -- Safe to re-run: skips rows that already exist by id.
 -- Run in Supabase SQL editor after seed.sql (and analytics.sql for popular events).
+-- For genre chips on already-seeded rows, also run seed-genre-tags.sql.
 -- Replace or delete before store launch.
 
 insert into titles (id, title, type, blurb, cover_url, featured, tags, published_at, is_free)
@@ -13,7 +14,7 @@ select * from (values
     'Placeholder series — swap in real episodes when the cut is ready.'::text,
     'https://images.unsplash.com/photo-1485846234645-a62644f84728?w=800'::text,
     true,
-    array['new', 'original']::text[],
+    array['new', 'original', 'action', 'thriller', 'short-films', 'live-action', 'crew']::text[],
     now() - interval '4 days',
     true
   ),
@@ -24,7 +25,7 @@ select * from (values
     'After-dark cuts from the studio floor — placeholder VOD.'::text,
     'https://images.unsplash.com/photo-1478720568477-152d9b164e26?w=800'::text,
     true,
-    array['new', 'free']::text[],
+    array['new', 'free', 'sci-fi', 'tech', 'experimental', 'web-series']::text[],
     now() - interval '5 days',
     true
   ),
@@ -35,7 +36,7 @@ select * from (values
     'Late edits and cold opens for layout density.'::text,
     'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=800'::text,
     false,
-    array['original']::text[],
+    array['original', 'drama', 'indie', 'live-action', 'feature-films']::text[],
     now() - interval '6 days',
     true
   ),
@@ -46,7 +47,7 @@ select * from (values
     'Short desk-side bumpers while real episodes land.'::text,
     'https://images.unsplash.com/photo-1440404653325-ab127d49abc1?w=800'::text,
     false,
-    array['new']::text[],
+    array['new', 'behind-the-scenes', 'interviews', 'short-films', 'education']::text[],
     now() - interval '7 days',
     true
   ),
@@ -57,7 +58,7 @@ select * from (values
     'Urban night texture reels — placeholder.'::text,
     'https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=800'::text,
     false,
-    array['free']::text[],
+    array['free', 'documentary', 'travel', 'nature', 'history']::text[],
     now() - interval '8 days',
     true
   ),
@@ -68,7 +69,7 @@ select * from (values
     'Warm grade tests and title cards.'::text,
     'https://images.unsplash.com/photo-1485846234645-a62644f84728?w=800'::text,
     true,
-    array['new', 'original']::text[],
+    array['new', 'original', 'romance', 'music', 'feature-films']::text[],
     now() - interval '9 days',
     true
   ),
@@ -79,7 +80,7 @@ select * from (values
     'Cold opens stacked for Discover density.'::text,
     'https://images.unsplash.com/photo-1478720568477-152d9b164e26?w=800'::text,
     false,
-    array['original']::text[],
+    array['original', 'horror', 'mystery', 'anthology', 'thriller']::text[],
     now() - interval '10 days',
     true
   ),
@@ -90,7 +91,7 @@ select * from (values
     'Short weekend bumpers — replace with finals.'::text,
     'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=800'::text,
     false,
-    array['new', 'free']::text[],
+    array['new', 'free', 'comedy', 'kids', 'family']::text[],
     now() - interval '11 days',
     true
   ),
@@ -101,7 +102,7 @@ select * from (values
     'Glitch-forward shorts for the video shelf.'::text,
     'https://images.unsplash.com/photo-1440404653325-ab127d49abc1?w=800'::text,
     false,
-    array['plus']::text[],
+    array['plus', 'ai-films', 'experimental', 'tech', '3d', 'vip']::text[],
     now() - interval '12 days',
     false
   ),
@@ -112,7 +113,7 @@ select * from (values
     'Lobby loops and logo holds.'::text,
     'https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=800'::text,
     false,
-    array['free']::text[],
+    array['free', 'trailers', 'animation', '2d', 'stop-motion']::text[],
     now() - interval '13 days',
     true
   ),
@@ -123,7 +124,7 @@ select * from (values
     'Placeholder vertical comic — replace page art before launch.'::text,
     'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800'::text,
     true,
-    array['new', 'free']::text[],
+    array['new', 'free', 'adventure', 'fantasy', 'superhero']::text[],
     now() - interval '6 days',
     true
   ),
@@ -134,7 +135,7 @@ select * from (values
     'Fog-line panels along a sleepless pier.'::text,
     'https://images.unsplash.com/photo-1612036782180-6f0b6cd846fe?w=800'::text,
     false,
-    array['new', 'original']::text[],
+    array['new', 'original', 'mystery', 'drama', 'slice-of-life']::text[],
     now() - interval '7 days',
     true
   ),
@@ -145,7 +146,7 @@ select * from (values
     'Wide gutters and quiet beats — placeholder.'::text,
     'https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?w=800'::text,
     false,
-    array['original']::text[],
+    array['original', 'indie', 'art', 'poetry', 'design']::text[],
     now() - interval '8 days',
     true
   ),
@@ -156,7 +157,7 @@ select * from (values
     'Rain-streak verticals for Webtoon-style scroll.'::text,
     'https://images.unsplash.com/photo-1541961017774-22349e4a1262?w=800'::text,
     true,
-    array['new']::text[],
+    array['new', 'anime', 'romance', 'teen', 'slice-of-life']::text[],
     now() - interval '9 days',
     true
   ),
@@ -167,7 +168,7 @@ select * from (values
     'Blue-hour frames and night markets.'::text,
     'https://images.unsplash.com/photo-1561214115-f2f134cc4912?w=800'::text,
     false,
-    array['free']::text[],
+    array['free', 'crime', 'thriller', 'true-crime']::text[],
     now() - interval '10 days',
     true
   ),
@@ -178,7 +179,7 @@ select * from (values
     'One route, last seats, unfinished map.'::text,
     'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800'::text,
     false,
-    array['original', 'plus']::text[],
+    array['original', 'plus', 'coming-of-age', 'lgbt', 'drama', 'crew']::text[],
     now() - interval '11 days',
     false
   ),
@@ -189,7 +190,7 @@ select * from (values
     'Rough pencils to ink — preview chapters.'::text,
     'https://images.unsplash.com/photo-1612036782180-6f0b6cd846fe?w=800'::text,
     false,
-    array['new']::text[],
+    array['new', 'art', 'design', 'education', 'behind-the-scenes']::text[],
     now() - interval '12 days',
     true
   ),
@@ -200,7 +201,7 @@ select * from (values
     'Waterline stains and dockside gossip.'::text,
     'https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?w=800'::text,
     false,
-    array['free']::text[],
+    array['free', 'nature', 'animals', 'adventure', 'travel']::text[],
     now() - interval '13 days',
     true
   ),
@@ -211,7 +212,7 @@ select * from (values
     'Alleyway one-shots with hard shadows.'::text,
     'https://images.unsplash.com/photo-1541961017774-22349e4a1262?w=800'::text,
     true,
-    array['new', 'original']::text[],
+    array['new', 'original', 'action', 'martial-arts', 'mecha']::text[],
     now() - interval '14 days',
     true
   ),
@@ -222,7 +223,7 @@ select * from (values
     'Neon meters and overdue fares.'::text,
     'https://images.unsplash.com/photo-1561214115-f2f134cc4912?w=800'::text,
     false,
-    array['original']::text[],
+    array['original', 'comedy', 'lifestyle', 'gaming', 'sports']::text[],
     now() - interval '15 days',
     true
   ),
@@ -233,7 +234,7 @@ select * from (values
     'Placeholder novella — drop chapter text when drafting is done.'::text,
     'https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=800'::text,
     false,
-    array['original']::text[],
+    array['original', 'sci-fi', 'tech', 'political']::text[],
     now() - interval '8 days',
     true
   ),
@@ -244,7 +245,7 @@ select * from (values
     'Fragment letters under a paper moon.'::text,
     'https://images.unsplash.com/photo-1512820790803-83ca734da794?w=800'::text,
     true,
-    array['new', 'free']::text[],
+    array['new', 'free', 'poetry', 'romance', 'faith']::text[],
     now() - interval '9 days',
     true
   ),
@@ -255,7 +256,7 @@ select * from (values
     'A quieter twin channel to Soft Static.'::text,
     'https://images.unsplash.com/photo-1495446815901-a7297e633e8d?w=800'::text,
     false,
-    array['original']::text[],
+    array['original', 'drama', 'spiritual', 'mini-series']::text[],
     now() - interval '10 days',
     true
   ),
@@ -266,7 +267,7 @@ select * from (values
     'Weather reports written in notebook margins.'::text,
     'https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?w=800'::text,
     false,
-    array['new']::text[],
+    array['new', 'nature', 'history', 'documentary']::text[],
     now() - interval '11 days',
     true
   ),
@@ -277,7 +278,7 @@ select * from (values
     'Correspondence in a single lamp cone.'::text,
     'https://images.unsplash.com/photo-1476275466078-4007364b27c1?w=800'::text,
     false,
-    array['free']::text[],
+    array['free', 'faith', 'slice-of-life', 'health']::text[],
     now() - interval '12 days',
     true
   ),
@@ -288,7 +289,7 @@ select * from (values
     'Visitors who never finish ringing.'::text,
     'https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=800'::text,
     true,
-    array['new', 'original']::text[],
+    array['new', 'original', 'horror', 'mystery', 'western']::text[],
     now() - interval '13 days',
     true
   ),
@@ -299,7 +300,7 @@ select * from (values
     'An apartment that breathes like a tide.'::text,
     'https://images.unsplash.com/photo-1512820790803-83ca734da794?w=800'::text,
     false,
-    array['plus']::text[],
+    array['plus', 'fantasy', 'lgbt', 'war', 'vip']::text[],
     now() - interval '14 days',
     false
   ),
@@ -310,7 +311,7 @@ select * from (values
     'Days measured in clock-salt phrases.'::text,
     'https://images.unsplash.com/photo-1495446815901-a7297e633e8d?w=800'::text,
     false,
-    array['original']::text[],
+    array['original', 'cooking', 'food', 'lifestyle', 'fitness']::text[],
     now() - interval '15 days',
     true
   ),
@@ -321,7 +322,7 @@ select * from (values
     'Mist-thread scenes for book-reader QA.'::text,
     'https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?w=800'::text,
     false,
-    array['new', 'free']::text[],
+    array['new', 'free', 'fantasy', 'adventure', 'beauty']::text[],
     now() - interval '16 days',
     true
   ),
@@ -332,7 +333,7 @@ select * from (values
     'An index of empty rooms and left-on lights.'::text,
     'https://images.unsplash.com/photo-1476275466078-4007364b27c1?w=800'::text,
     false,
-    array['original']::text[],
+    array['original', 'political', 'education', 'news', 'fashion']::text[],
     now() - interval '17 days',
     true
   )

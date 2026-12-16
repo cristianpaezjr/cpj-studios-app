@@ -8,9 +8,11 @@
     "scheme": "cpjstudios",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.cristianpaezjr.jrtv"
     },
     "android": {
+      "package": "com.cristianpaezjr.jrtv",
       "adaptiveIcon": {
         "backgroundColor": "#0E0E10",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -41,6 +43,15 @@
           "photosPermission": "JRTV uses your photos so you can set a private profile picture on this device.",
           "cameraPermission": "JRTV uses your camera so you can take a private profile picture on this device.",
           "microphonePermission": false
+        }
+      ],
+      [
+        "react-native-google-mobile-ads",
+        {
+          "androidAppId": "ca-app-pub-3940256099942544~3347511713",
+          "iosAppId": "ca-app-pub-3940256099942544~1458002511",
+          "delayAppMeasurementInit": true,
+          "userTrackingUsageDescription": "This identifier will be used to deliver personalized ads to you."
         }
       ]
     ],

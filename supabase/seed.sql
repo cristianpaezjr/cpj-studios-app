@@ -8,7 +8,7 @@ insert into titles (id, title, type, blurb, cover_url, featured, tags, published
     'Official logo intro reel from Cristian Paez Jr Studios — free on YouTube.',
     'https://i.ytimg.com/vi/qH1oCMBwbFI/hqdefault.jpg',
     true,
-    array['original', 'new', 'free'],
+    array['original', 'new', 'free', 'animation', 'short-films', 'behind-the-scenes', 'trailers'],
     now() - interval '1 day',
     true
   ),
@@ -19,7 +19,7 @@ insert into titles (id, title, type, blurb, cover_url, featured, tags, published
     'A vertical comic about a coastal city that never sleeps.',
     'https://images.unsplash.com/photo-1612036782180-6f0b6cd846fe?w=800',
     false,
-    array['new', 'original'],
+    array['new', 'original', 'drama', 'mystery', 'slice-of-life', 'indie'],
     now() - interval '2 days',
     true
   ),
@@ -30,7 +30,7 @@ insert into titles (id, title, type, blurb, cover_url, featured, tags, published
     'A quiet novel in short chapters — page-turn reading.',
     'https://images.unsplash.com/photo-1512820790803-83ca734da794?w=800',
     false,
-    array['plus'],
+    array['plus', 'drama', 'poetry', 'indie', 'coming-of-age'],
     now() - interval '3 days',
     false
   );

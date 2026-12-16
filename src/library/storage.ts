@@ -90,3 +90,34 @@ export async function setProgress(
   await AsyncStorage.setItem(PROGRESS_KEY, JSON.stringify(map));
   await addRecent(titleId, resume);
 }
+
+/** Drop one title from Continue (keeps Library history). */
+export async function clearContinueItem(titleId: string): Promise<void> {
+  const map = await getAllProgress();
+  if (titleId in map) {
+    delete map[titleId];
+    await AsyncStorage.setItem(PROGRESS_KEY, JSON.stringify(map));
+  }
+  const recents = await getRecents();
+  const next = recents.map((r) =>
+    r.titleId === titleId ? { ...r, resume: null } : r
+  );
+  await AsyncStorage.setItem(RECENTS_KEY, JSON.stringify(next));
+}
+
+/** Remove from Library history only (keeps progress if any). */
+export async function removeRecent(titleId: string): Promise<void> {
+  const recents = await getRecents();
+  await AsyncStorage.setItem(
+    RECENTS_KEY,
+    JSON.stringify(recents.filter((r) => r.titleId !== titleId))
+  );
+}
+
+/** Wipe Continue shelf entirely. */
+export async function clearAllContinue(): Promise<void> {
+  await AsyncStorage.setItem(PROGRESS_KEY, JSON.stringify({}));
+  const recents = await getRecents();
+  const scrubbed = recents.map((r) => ({ ...r, resume: null }));
+  await AsyncStorage.setItem(RECENTS_KEY, JSON.stringify(scrubbed));
+}

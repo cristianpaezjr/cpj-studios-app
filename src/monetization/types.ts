@@ -21,6 +21,9 @@ export type TicketPack = {
   image?: number;
 };
 
+/** Content unlock ladder — Fan < Crew < VIP. */
+export type ContentAccessTier = "fan" | "crew" | "vip";
+
 /** In-app Studio Pass tier (Apple / Google subscription IAP). */
 export type StudioPassTier = {
   id: string;
@@ -31,6 +34,10 @@ export type StudioPassTier = {
   firstMonthPriceLabel?: string;
   badge?: string;
   period: "month" | "year" | "free";
+  /** What this pass unlocks for gated titles. */
+  contentTier: ContentAccessTier;
+  /** Fan-only: monthly sitewide preview cap (null = unlimited for this pass). */
+  monthlyPreviewLimit: number | null;
   iosProductId: string;
   androidProductId: string;
   image?: number;

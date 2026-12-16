@@ -94,33 +94,37 @@ export function BookFoldPager({
   }, [pageIndex, progress]);
 
   const commitTo = (to: number) => {
-    // Batch: settle on destination page and remove overlays together.
-    // Do NOT set progress=0 here — that snaps overlays back to the old page for a frame.
+    // Settle base on destination first while overlays still cover the stage,
+    // then drop overlays on the next frame so we never flash progress=1 leftovers
+    // or a blank remount under a half-cleared turn.
     displayRef.current = to;
-    busyRef.current = false;
     setDisplayIndex(to);
-    setTurn(null);
     onChangeRef.current(to);
+    requestAnimationFrame(() => {
+      busyRef.current = false;
+      setTurn(null);
+      // Safe now — overlays are gone; next turn must start from 0.
+      cancelAnimation(progress);
+      progress.value = 0;
+    });
   };
 
   const abortTurn = () => {
     busyRef.current = false;
     setTurn(null);
+    cancelAnimation(progress);
+    progress.value = 0;
   };
 
   useEffect(() => {
     if (!turn) return;
 
     busyRef.current = true;
-    dirSv.value = turn.dir;
-    // Reset only as a turn begins (overlays just mounted at rest positions)
-    cancelAnimation(progress);
-    progress.value = 0;
-
     const ms = reduceMotionRef.current ? TURN_MS_REDUCED : TURN_MS;
     const target = turn.to;
     let cancelled = false;
 
+    // progress/dir already primed in requestTurn before overlays mounted.
     const id = requestAnimationFrame(() => {
       if (cancelled) return;
       progress.value = withTiming(
@@ -152,8 +156,11 @@ export function BookFoldPager({
     const from = displayRef.current;
     const to = from + dir;
     if (to < 0 || to >= pageCountRef.current) return;
-    // Keep base on `from` until commit; overlays match tracked scroll offsets
-    // so the leaving page never jumps to top mid-turn.
+    // Prime motion values BEFORE overlays mount. If progress were still 1 from
+    // the last turn, the first paint would flash the destination page fully on-screen.
+    cancelAnimation(progress);
+    progress.value = 0;
+    dirSv.value = dir;
     setTurn({ from, to, dir });
   };
 
@@ -213,6 +220,9 @@ export function BookFoldPager({
       minHeight: 0,
       minWidth: 0,
     },
+    readHidden: {
+      opacity: 0,
+    },
     layer: {
       ...StyleSheet.absoluteFill,
       backgroundColor: colors.bg,
@@ -239,8 +249,11 @@ export function BookFoldPager({
         style={styles.stage}
         accessibilityLabel="Book pages, swipe or tap edges to turn"
       >
-        {/* Settled page — updated to destination before overlays unmount */}
-        <View style={styles.read} pointerEvents={busy ? "none" : "auto"}>
+        {/* Settled page. Hidden while turning so only the slide layers are visible. */}
+        <View
+          style={[styles.read, busy ? styles.readHidden : null]}
+          pointerEvents={busy ? "none" : "auto"}
+        >
           {renderPage(displayIndex)}
         </View>
 

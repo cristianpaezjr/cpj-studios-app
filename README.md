@@ -17,7 +17,9 @@ cp .env.example .env
    - `supabase/seed.sql`
 3. In Storage, create public buckets: `covers`, `comics`, `books`, `videos`.
    Upload a sample file to `videos/sample.mp4` for the hosted episode seed (or change the seed path).
-5. Paste the project URL + anon key into `.env`.
+4. Paste the project URL + anon key into `.env`.
+
+**Publishing new series / chapters:** copy `supabase/publish-checklist.sql`, fill `CHANGE_ME` fields, run in the SQL editor. Includes photo size tips for bandwidth.
 
 6. Install and run:
 

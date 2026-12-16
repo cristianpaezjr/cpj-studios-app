@@ -19,6 +19,7 @@ import {
   resumeHref,
   type ContinueItem,
 } from "@/src/library/continue";
+import { clearContinueItem } from "@/src/library/storage";
 import { LEGAL_DOC_LIST } from "@/src/legal/documents";
 import { getTicketBalance } from "@/src/monetization/wallet";
 import { clearAvatar, getAvatarUri } from "@/src/profile/avatar";
@@ -408,10 +409,17 @@ export default function MeScreen() {
 
         {continueItems.length > 0 ? (
           <>
-            <Text style={styles.section}>Continue</Text>
+            <Text style={styles.section}>Continue · long-press to remove</Text>
             <ContinueWatchingRow
               items={continueItems}
               onPressItem={(item) => router.push(resumeHref(item.resume))}
+              onRemoveItem={(item) => {
+                void clearContinueItem(item.titleId).then(() => {
+                  setContinueItems((prev) =>
+                    prev.filter((c) => c.titleId !== item.titleId)
+                  );
+                });
+              }}
             />
           </>
         ) : null}

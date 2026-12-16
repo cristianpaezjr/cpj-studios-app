@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   ScrollView,
   StyleSheet,
   View,
@@ -16,7 +17,7 @@ import { fetchTitles } from "@/src/catalog/queries";
 import { loadTitlesCache } from "@/src/catalog/cache";
 import { withPreviewTitles } from "@/src/library/placeholders";
 import { formatResumeLabel, resumeHref } from "@/src/library/continue";
-import { getRecents } from "@/src/library/storage";
+import { getRecents, removeRecent } from "@/src/library/storage";
 import { formatRelativeTime } from "@/src/library/time";
 import type { RecentEntry, Title } from "@/src/types/content";
 
@@ -103,7 +104,7 @@ export default function LibraryScreen() {
     <View style={[styles.screen, { paddingTop: insets.top + 8 }]}>
       <ScreenHeader
         title="Library"
-        subtitle="Everything you've opened recently — tap to resume."
+        subtitle="Recent opens — tap to resume, long-press to remove."
       />
       <ScrollView contentContainerStyle={styles.content}>
         {error ? <ErrorBanner message={error} onRetry={load} /> : null}
@@ -141,6 +142,26 @@ export default function LibraryScreen() {
                   }
                   router.push(`/title/${title.id}`);
                 }}
+                onLongPress={
+                  preview
+                    ? undefined
+                    : () => {
+                        Alert.alert(
+                          "Remove from Library?",
+                          `Clear “${title.title}” from recent history.`,
+                          [
+                            { text: "Cancel", style: "cancel" },
+                            {
+                              text: "Remove",
+                              style: "destructive",
+                              onPress: () => {
+                                void removeRecent(title.id).then(load);
+                              },
+                            },
+                          ]
+                        );
+                      }
+                }
               />
             ))}
           </View>

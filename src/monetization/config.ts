@@ -29,14 +29,28 @@ export const INCLUDE_DIGITAL_PREVIEW = true;
 export const SHOP_PRODUCT_MAX = 10;
 export const SHOP_COLUMNS = 3;
 
-/** In-app Studio Pass — fill product IDs for App Store / Play subscriptions. */
+/** Fan Pass: sitewide free previews per calendar month (any gated title). */
+export const FAN_MONTHLY_PREVIEW_LIMIT = 5;
+
+/**
+ * Studio Pass — product IDs must match App Store Connect / Play Console
+ * and RevenueCat. Prefer entitlements `crew_pass` / `vip_pass`;
+ * legacy `studio_pass` still counts as Crew+.
+ *
+ * Content tiers (title tags or future `access_tier` column):
+ * - Fan: `is_free` unlimited; else up to {@link FAN_MONTHLY_PREVIEW_LIMIT} previews/mo sitewide
+ * - Crew (`crew` tag): Crew + VIP
+ * - VIP (`vip` tag): VIP only
+ */
 export const STUDIO_PASS_TIERS: StudioPassTier[] = [
   {
     id: "pass_fan",
     name: "Fan Pass",
-    blurb: "Badge, early drops, member chat",
+    blurb: `${FAN_MONTHLY_PREVIEW_LIMIT} free previews / month · all content`,
     priceLabel: "Free",
     period: "free",
+    contentTier: "fan",
+    monthlyPreviewLimit: FAN_MONTHLY_PREVIEW_LIMIT,
     iosProductId: "",
     androidProductId: "",
     image: require("../../assets/monetization/ticket-single.png"),
@@ -44,38 +58,45 @@ export const STUDIO_PASS_TIERS: StudioPassTier[] = [
   {
     id: "pass_crew",
     name: "Crew Pass",
-    blurb: "Bonus episodes & Ticket bonuses",
+    blurb: "Crew-tier unlocks · Ticket bonuses",
     priceLabel: "$4.99/mo",
     firstMonthPriceLabel: "$1.99",
     badge: "1ST MONTH",
     period: "month",
-    iosProductId: "",
-    androidProductId: "",
+    contentTier: "crew",
+    monthlyPreviewLimit: null,
+    iosProductId: "jrtv_pass_crew_monthly",
+    androidProductId: "jrtv_pass_crew_monthly",
     image: require("../../assets/monetization/ticket-stack.png"),
   },
   {
     id: "pass_vip",
     name: "VIP Pass",
-    blurb: "All Crew perks + exclusive sets",
+    blurb: "All Crew + VIP exclusives",
     priceLabel: "$9.99/mo",
     firstMonthPriceLabel: "$4.99",
     badge: "BEST",
     period: "month",
-    iosProductId: "",
-    androidProductId: "",
+    contentTier: "vip",
+    monthlyPreviewLimit: null,
+    iosProductId: "jrtv_pass_vip_monthly",
+    androidProductId: "jrtv_pass_vip_monthly",
     image: require("../../assets/monetization/ticket-pack-big.png"),
   },
 ];
 
-/** Fill these in App Store Connect / Play Console, then purchases unlock. */
+/**
+ * Ticket packs (consumables). Same product id string on iOS + Android keeps RevenueCat simple.
+ * Create these as Consumable (Apple) / Managed product one-time (Play).
+ */
 export const TICKET_PACKS: TicketPack[] = [
   {
     id: "tickets_50",
     amount: 50,
     label: "50 Tickets",
     priceLabel: "$0.99",
-    iosProductId: "",
-    androidProductId: "",
+    iosProductId: "jrtv_tickets_50",
+    androidProductId: "jrtv_tickets_50",
     image: require("../../assets/monetization/ticket-single.png"),
   },
   {
@@ -85,8 +106,8 @@ export const TICKET_PACKS: TicketPack[] = [
     priceLabel: "$2.99",
     compareAtPriceLabel: "$3.99",
     badge: "POPULAR",
-    iosProductId: "",
-    androidProductId: "",
+    iosProductId: "jrtv_tickets_200",
+    androidProductId: "jrtv_tickets_200",
     image: require("../../assets/monetization/ticket-stack.png"),
   },
   {
@@ -96,8 +117,8 @@ export const TICKET_PACKS: TicketPack[] = [
     priceLabel: "$5.99",
     compareAtPriceLabel: "$9.99",
     badge: "BEST VALUE",
-    iosProductId: "",
-    androidProductId: "",
+    iosProductId: "jrtv_tickets_500",
+    androidProductId: "jrtv_tickets_500",
     image: require("../../assets/monetization/ticket-pack-big.png"),
   },
 ];
@@ -132,14 +153,21 @@ export const HOUSE_PROMOS: Record<AdSlotId, HousePromo> = {
 };
 
 /**
- * Ads: keep `enabled` false until the AdMob SDK + real unit IDs ship.
- * `placeholderMode` paints AdMob-looking test banners so layout can be judged in Expo Go.
+ * AdMob scaffolding:
+ * - `enabled` turns on the real SDK path (needs a **dev/prod build**, not Expo Go).
+ * - `useDemoUnits` forces Google demo TestIds (safe to click).
+ * - `placeholderMode` keeps the painted stand-in when native ads aren't available.
+ *
+ * Google sample App IDs (config plugin in app.json) — swap for yours before store:
+ * iOS `ca-app-pub-3940256099942544~1458002511`
+ * Android `ca-app-pub-3940256099942544~3347511713`
  */
 export const ADS_CONFIG = {
-  enabled: false,
-  /** Show visual AdMob stand-ins in `AdSlot` (no SDK). */
+  enabled: true,
+  useDemoUnits: true,
+  /** Show visual AdMob stand-ins when SDK can't run (Expo Go) or a banner fails. */
   placeholderMode: true,
-  /** Sample / future unit IDs — replace with App / Ad unit IDs from AdMob. */
+  /** Your real unit IDs later — ignored while `useDemoUnits` is true. */
   unitIds: {
     discover_boxoffice_1: "ca-app-pub-3940256099942544/2934735716",
     discover_boxoffice_shop: "ca-app-pub-3940256099942544/2934735716",

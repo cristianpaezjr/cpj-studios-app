@@ -24,12 +24,12 @@ function resolveFamily(style: TextProps["style"]): TextStyle {
   };
 }
 
-/** Drop-in Text that always uses Comic Neue. */
+/** Drop-in Text that always uses Bangers. */
 export function Text({ style, ...props }: TextProps) {
   return <RNText {...props} style={[style, resolveFamily(style)]} />;
 }
 
-/** Drop-in TextInput that always uses Comic Neue. */
+/** Drop-in TextInput that always uses Bangers. */
 export function TextInput({ style, ...props }: TextInputProps) {
   return <RNTextInput {...props} style={[style, resolveFamily(style)]} />;
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  Alert,
   Image,
   Pressable,
   RefreshControl,
@@ -25,6 +26,7 @@ import { PickTile } from "@/src/components/PickTile";
 import { RankModePills } from "@/src/components/RankModePills";
 import { RankedCoverCard } from "@/src/components/RankedCoverCard";
 import { SectionHeader } from "@/src/components/SectionHeader";
+import { TitleRail } from "@/src/components/TitleRail";
 import {
   filterTitles,
   placeholderDelta,
@@ -33,6 +35,7 @@ import {
   type DiscoverCategory,
   type DiscoverRankMode,
 } from "@/src/catalog/filters";
+import { pickNewForYou } from "@/src/catalog/newForYou";
 import { fetchPopularScores, fetchTitles } from "@/src/catalog/queries";
 import { loadTitlesCache, saveTitlesCache } from "@/src/catalog/cache";
 import {
@@ -40,6 +43,10 @@ import {
   resumeHref,
   type ContinueItem,
 } from "@/src/library/continue";
+import {
+  clearAllContinue,
+  clearContinueItem,
+} from "@/src/library/storage";
 import type { Title } from "@/src/types/content";
 
 const RANKED_COUNT = 8;
@@ -80,6 +87,7 @@ export default function DiscoverScreen() {
   const [ticketsOpen, setTicketsOpen] = useState(false);
   const [passOpen, setPassOpen] = useState(false);
   const [continueItems, setContinueItems] = useState<ContinueItem[]>([]);
+  const [newForYou, setNewForYou] = useState<Title[]>([]);
 
   const styles = useMemo(
     () =>
@@ -150,10 +158,16 @@ export default function DiscoverScreen() {
   const refreshContinue = useCallback(async () => {
     if (titles.length === 0) {
       setContinueItems([]);
+      setNewForYou([]);
       return;
     }
     const byId = new Map(titles.map((t) => [t.id, t]));
-    setContinueItems(await getContinueItems(byId, 10));
+    const [cont, fresh] = await Promise.all([
+      getContinueItems(byId, 10),
+      pickNewForYou(titles, 10),
+    ]);
+    setContinueItems(cont);
+    setNewForYou(fresh);
   }, [titles]);
 
   useFocusEffect(
@@ -247,10 +261,42 @@ export default function DiscoverScreen() {
             />
             {continueItems.length > 0 ? (
               <View style={styles.continueBlock}>
-                <SectionHeader title="Continue Watching" />
+                <SectionHeader
+                  title="Continue Watching"
+                  actionLabel="Clear"
+                  onAction={() => {
+                    Alert.alert(
+                      "Clear Continue?",
+                      "Remove all in-progress titles from this shelf.",
+                      [
+                        { text: "Cancel", style: "cancel" },
+                        {
+                          text: "Clear",
+                          style: "destructive",
+                          onPress: () => {
+                            void clearAllContinue().then(refreshContinue);
+                          },
+                        },
+                      ]
+                    );
+                  }}
+                />
                 <ContinueWatchingRow
                   items={continueItems}
                   onPressItem={(item) => router.push(resumeHref(item.resume))}
+                  onRemoveItem={(item) => {
+                    void clearContinueItem(item.titleId).then(refreshContinue);
+                  }}
+                />
+              </View>
+            ) : null}
+            {newForYou.length > 0 ? (
+              <View style={styles.continueBlock}>
+                <SectionHeader title="New for you" />
+                <TitleRail
+                  titles={newForYou}
+                  chip="New"
+                  onPressTitle={(t) => openTitle(t.id)}
                 />
               </View>
             ) : null}

@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import {
+  Alert,
   Image,
   Pressable,
   ScrollView,
@@ -16,12 +17,18 @@ import { useTheme } from "@/src/theme/ThemeContext";
 type Props = {
   items: ContinueItem[];
   onPressItem: (item: ContinueItem) => void;
+  onRemoveItem?: (item: ContinueItem) => void;
 };
 
 /**
  * Horizontal “Continue watching / reading” shelf.
+ * Long-press a card to remove it from Continue.
  */
-export function ContinueWatchingRow({ items, onPressItem }: Props) {
+export function ContinueWatchingRow({
+  items,
+  onPressItem,
+  onRemoveItem,
+}: Props) {
   const { colors } = useTheme();
   const styles = useMemo(
     () =>
@@ -68,13 +75,30 @@ export function ContinueWatchingRow({ items, onPressItem }: Props) {
           key={item.titleId}
           style={styles.card}
           onPress={() => onPressItem(item)}
+          onLongPress={() => {
+            if (!onRemoveItem) return;
+            Alert.alert(
+              "Remove from Continue?",
+              `Clear progress for “${item.title.title}”.`,
+              [
+                { text: "Cancel", style: "cancel" },
+                {
+                  text: "Remove",
+                  style: "destructive",
+                  onPress: () => onRemoveItem(item),
+                },
+              ]
+            );
+          }}
+          delayLongPress={380}
           accessibilityRole="button"
-          accessibilityLabel={`Continue ${item.title.title}`}
+          accessibilityLabel={`Continue ${item.title.title}. Long press to remove.`}
         >
           <Image
             source={{ uri: item.title.cover_url }}
             style={styles.cover}
             resizeMode="cover"
+            fadeDuration={0}
           />
           <View style={styles.meta}>
             <Text style={styles.name} numberOfLines={2}>
