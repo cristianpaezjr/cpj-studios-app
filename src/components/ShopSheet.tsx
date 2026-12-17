@@ -30,16 +30,6 @@ type Props = {
 const H_PAD = 16;
 const GAP = 10;
 
-/** Landscape video merch (Twitch/Kick VODs) — avoid square letterboxing. */
-function isVideoProduct(product: ShopProduct): boolean {
-  const hay = `${product.name} ${product.slug}`.toLowerCase();
-  if (/\b(twitch|kick)\b/.test(hay)) return true;
-  return (
-    product.fromDigitalPreview &&
-    /\b(vod|stream|video|recording|replay|live)\b/.test(hay)
-  );
-}
-
 export function ShopSheet({ visible, onClose }: Props) {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
@@ -135,46 +125,37 @@ export function ShopSheet({ visible, onClose }: Props) {
             { paddingBottom: Math.max(insets.bottom, 16) + 24 },
           ]}
         >
-          {products.map((product) => {
-            const video = isVideoProduct(product);
-            return (
-              <Pressable
-                key={product.id}
-                style={[styles.tile, { width: tileWidth }]}
-                onPress={() => void onBuy(product)}
-                disabled={busyId === product.id}
-                accessibilityRole="button"
-                accessibilityLabel={`${product.name}, ${product.priceLabel}`}
-              >
-                <View
-                  style={[
-                    styles.imageWrap,
-                    { width: tileWidth },
-                    video ? styles.imageWrapVideo : styles.imageWrapSquare,
-                  ]}
-                >
-                  {product.imageUrl ? (
-                    <Image
-                      source={{ uri: product.imageUrl }}
-                      style={styles.image}
-                      resizeMode="cover"
-                    />
-                  ) : (
-                    <View style={[styles.image, styles.imageFallback]} />
-                  )}
-                  {busyId === product.id ? (
-                    <View style={styles.busyOverlay}>
-                      <ActivityIndicator color={colors.onAccent} />
-                    </View>
-                  ) : null}
-                </View>
-                <Text style={styles.name} numberOfLines={2}>
-                  {product.name}
-                </Text>
-                <Text style={styles.price}>{product.priceLabel}</Text>
-              </Pressable>
-            );
-          })}
+          {products.map((product) => (
+            <Pressable
+              key={product.id}
+              style={[styles.tile, { width: tileWidth }]}
+              onPress={() => void onBuy(product)}
+              disabled={busyId === product.id}
+              accessibilityRole="button"
+              accessibilityLabel={`${product.name}, ${product.priceLabel}`}
+            >
+              <View style={[styles.imageWrap, { width: tileWidth }]}>
+                {product.imageUrl ? (
+                  <Image
+                    source={{ uri: product.imageUrl }}
+                    style={styles.image}
+                    resizeMode="cover"
+                  />
+                ) : (
+                  <View style={[styles.image, styles.imageFallback]} />
+                )}
+                {busyId === product.id ? (
+                  <View style={styles.busyOverlay}>
+                    <ActivityIndicator color={colors.onAccent} />
+                  </View>
+                ) : null}
+              </View>
+              <Text style={styles.name} numberOfLines={2}>
+                {product.name}
+              </Text>
+              <Text style={styles.price}>{product.priceLabel}</Text>
+            </Pressable>
+          ))}
         </ScrollView>
       </View>
     </Modal>
@@ -214,18 +195,12 @@ function makeStyles(colors: ReturnType<typeof useTheme>["colors"]) {
       marginBottom: 4,
     },
     imageWrap: {
+      aspectRatio: 1,
       borderRadius: 12,
       overflow: "hidden",
       backgroundColor: colors.surface,
       borderWidth: 1,
       borderColor: colors.line,
-    },
-    imageWrapSquare: {
-      aspectRatio: 1,
-    },
-    imageWrapVideo: {
-      // Fill the tile edge-to-edge for landscape Twitch/Kick thumbs
-      aspectRatio: 16 / 9,
     },
     image: {
       width: "100%",
